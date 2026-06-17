@@ -1,0 +1,24 @@
+.DS_Store
+.local/
+archive/
+workspaces/
+
+# Active OMS code repositories must stay outside this shareable workflow repo.
+glb_admin/
+glb_site/
+yanfa-ai-api/
+yanfa-feature-api/
+yanfa-oms/
+
+# Dependency, build, and runtime output.
+node_modules/
+dist/
+build/
+target/
+logs/
+*.log
+
+# Local secrets and environment files.
+*.env
+*.env.*
+ENVIRONMENT_ACCESS.md
