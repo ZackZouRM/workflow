@@ -1,0 +1,155 @@
+<!doctype html>
+<!--
+  Publish-Task page (P03) design preview — AI-Dispatch Platform V1 core screen.
+  Open with file:// in a browser. Sample data (coffee-shop landing page) is illustrative, not a binding spec.
+  Shape: LEFT = confirm-style conversation; RIGHT = the "task draft" that grows from the chat (inline-editable).
+  Visual language mirrors glb_site: shadcn neutral (white/near-black) + BLACK primary button + gold brand accent.
+  All UI copy is English (glb_site is an all-English product). Tokens pulled from glb_site tailwind.config.ts + globals.css.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Publish a Task · Preview</title>
+  <style>
+    :root {
+      --bg: #fafafa; --surface: #ffffff; --surface-soft: #f5f5f5;
+      --text: #0a0a0a; --muted: #737373; --border: #e5e5e5;
+      --primary: #171717; --primary-fg: #fafafa;            /* glb_site primary = near-black, NOT blue */
+      --gold-from: #ffe9b6; --gold-to: #ffd471; --marketing: #f4a04c;
+      --success-bg: #e7f9ec; --success-fg: #1a7f37;
+      --hint-bg: #fff6d6; --hint-fg: #8a6d00;               /* status.hint #FEC33A */
+      --warning: #ff4c4c; --link: #368aea;
+      --radius: 8px;
+      font-family: 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.55; }
+    .preview-banner { background: var(--hint-bg); border-bottom: 1px solid #f0d68a; color: var(--hint-fg); padding: 8px 24px; font-size: 12px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .topbar h1 { font-size: 18px; margin: 0; font-weight: 700; }
+    .chip { font-size: 12px; padding: 3px 12px; border-radius: 999px; background: linear-gradient(180deg, var(--gold-from), var(--gold-to)); color: #5c4a00; font-weight: 700; }
+
+    .page { display: grid; grid-template-columns: minmax(0,1fr) 380px; gap: 16px; padding: 16px 24px; align-items: start; }
+
+    /* LEFT: conversation */
+    .chat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 600px; }
+    .chat-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+    .msg { max-width: 80%; padding: 11px 14px; border-radius: 12px; }
+    .msg.agent { align-self: flex-start; background: var(--surface-soft); }
+    .msg.user { align-self: flex-end; background: var(--primary); color: var(--primary-fg); }
+    .msg .who { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .msg.user .who { color: #bfbfbf; }
+    .understand-card { align-self: flex-start; max-width: 90%; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 12px 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .understand-card .title { font-weight: 700; margin-bottom: 8px; font-size: 13px; }
+    .understand-card .kv { display: flex; gap: 8px; padding: 4px 0; font-size: 13px; }
+    .understand-card .k { color: var(--muted); min-width: 92px; }
+    .pending { background: var(--hint-bg); color: var(--hint-fg); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+    .chat-input { border-top: 1px solid var(--border); padding: 12px 14px; display: flex; gap: 10px; }
+    .chat-input .box { flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--muted); }
+    .chat-input button { border: 0; background: var(--primary); color: var(--primary-fg); border-radius: 8px; padding: 0 18px; font-weight: 600; cursor: pointer; }
+    .typing { align-self: flex-start; color: var(--muted); font-size: 12px; }
+
+    /* RIGHT: live preview */
+    .preview { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .panel h3 { margin: 0 0 10px; font-size: 13px; display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+    .panel h3 .meta { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .req-row { display: flex; gap: 8px; padding: 5px 0; font-size: 13px; border-bottom: 1px solid #f2f2f2; }
+    .req-row:last-child { border-bottom: 0; }
+    .req-row .k { color: var(--muted); min-width: 78px; }
+    .ac { display: flex; gap: 8px; padding: 7px 0; font-size: 13px; border-bottom: 1px solid #f2f2f2; align-items: flex-start; }
+    .ac:last-child { border-bottom: 0; }
+    .ac .id { color: var(--muted); font-size: 11px; min-width: 38px; padding-top: 1px; }
+    .tag { font-size: 11px; padding: 1px 7px; border-radius: 4px; white-space: nowrap; font-weight: 600; }
+    .tag.auto { background: var(--success-bg); color: var(--success-fg); }
+    .tag.manual { background: var(--hint-bg); color: var(--hint-fg); }
+    .oos { color: var(--muted); font-size: 12px; }
+    .price { display: flex; align-items: baseline; gap: 8px; }
+    .price .num { font-size: 22px; font-weight: 800; }
+    .price .unit { color: var(--muted); font-size: 12px; }
+    .price-why { color: var(--muted); font-size: 12px; margin-top: 6px; }
+    .price-input { margin-top: 10px; display: flex; gap: 8px; align-items: center; }
+    .price-input input { width: 90px; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font: inherit; }
+    .publish { width: 100%; border: 0; background: var(--primary); color: var(--primary-fg); padding: 12px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .gate { font-size: 12px; color: var(--success-fg); margin-top: 8px; text-align: center; }
+    .gate .ok { font-weight: 700; }
+
+    @media (max-width: 980px) { .page { grid-template-columns: 1fr; } .preview { position: static; } }
+  </style>
+</head>
+<body>
+  <div class="preview-banner">Design preview — confirming the visual direction. Sample data (coffee-shop landing page), not a binding spec. Styling and interaction are not final.</div>
+
+  <div class="topbar">
+    <h1>Publish a Task</h1>
+    <span class="chip">Ready to publish</span>
+  </div>
+
+  <div class="page">
+    <!-- LEFT: confirm-style conversation -->
+    <section class="chat">
+      <div class="chat-body">
+        <div class="msg agent"><div class="who">Publish Agent</div>Tell me what you need in one sentence — I'll structure the rest. 👍</div>
+
+        <div class="msg user"><div class="who">You</div>I want a web page for my coffee shop that makes people want to come.</div>
+
+        <div class="understand-card">
+          <div class="title">Here's how I understand it — does this look right? (Yellow = I filled it in for you; edit the cards on the right anytime.)</div>
+          <div class="kv"><span class="k">Goal</span><span>A landing page that brings in walk-in customers</span></div>
+          <div class="kv"><span class="k">Deliverable</span><span>Web page URL (single page)</span></div>
+          <div class="kv"><span class="k">Must include</span><span>Store intro, menu, address &amp; map <span class="pending">suggest: online booking</span></span></div>
+          <div class="kv"><span class="k">Constraints</span><span>Must look good on mobile <span class="pending">brand color TBD</span></span></div>
+        </div>
+
+        <div class="msg user"><div class="who">You</div>Yes, and add an online booking button.</div>
+
+        <div class="msg agent"><div class="who">Publish Agent</div>Got it — added to the acceptance checklist on the right. I also suggested a price based on "single-page site + 5 checks + standard turnaround." Confirm the <strong>acceptance checklist</strong> and the Publish button lights up.</div>
+
+        <div class="typing">Publish Agent is typing…</div>
+      </div>
+      <div class="chat-input">
+        <div class="box">Add details or make changes… (e.g. prefer a retro look, deliver within a week)</div>
+        <button>Send</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: task draft growing from the chat -->
+    <aside class="preview">
+      <div class="panel">
+        <h3>Structured Requirement <span class="meta">✎ editable</span></h3>
+        <div class="req-row"><span class="k">Goal</span><span>Coffee-shop landing page, drive foot traffic</span></div>
+        <div class="req-row"><span class="k">Type</span><span>Web page URL · single page</span></div>
+        <div class="req-row"><span class="k">Spec</span><span>Store intro / menu / booking button / address &amp; map</span></div>
+        <div class="req-row"><span class="k">Constraints</span><span>Works on mobile</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>Acceptance Checklist <span class="meta">confirm to publish</span></h3>
+        <div class="ac"><span class="id">AC-1</span><span class="tag auto">Auto</span><span>Page loads successfully (HTTP 200)</span></div>
+        <div class="ac"><span class="id">AC-2</span><span class="tag auto">Auto</span><span>Has a clickable "Book now" button</span></div>
+        <div class="ac"><span class="id">AC-3</span><span class="tag auto">Auto</span><span>Includes store address &amp; map</span></div>
+        <div class="ac"><span class="id">AC-4</span><span class="tag auto">Auto</span><span>Layout works at mobile width (screenshot)</span></div>
+        <div class="ac"><span class="id">AC-5</span><span class="tag manual">Your review</span><span>Visually appealing, fits a coffee-shop vibe</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>Out of Scope</h3>
+        <div class="oos">Backend order system · online payment · menu CMS (can be added later as a follow-up task)</div>
+      </div>
+
+      <div class="panel">
+        <h3>Recommended Price</h3>
+        <div class="price"><span class="num">800–1,200</span><span class="unit">credits</span></div>
+        <div class="price-why">Based on: single-page site + 5 checks + standard turnaround. Below this range I'll flag the risk, but won't block you.</div>
+        <div class="price-input"><span>Your offer:</span><input value="1000" /><span class="unit">credits</span></div>
+      </div>
+
+      <div class="panel">
+        <button class="publish">Publish &amp; lock 1,000 credits in escrow</button>
+        <div class="gate"><span class="ok">Requirements aligned ✓ &nbsp; Acceptance confirmed ✓</span><br/>Publish enabled</div>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

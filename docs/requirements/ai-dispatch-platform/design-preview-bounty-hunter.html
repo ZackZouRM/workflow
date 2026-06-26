@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bounty Hunter — Design Proposal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0a; --panel: #141414; --panel2: #1a1a1a; --line: #222;
+    --gold: #FFD471; --gold2: #FFE9B6; --green: #36EA60; --blue: #368AEA; --gray: #555;
+    --txt: #f0f0f0; --dim: #888; --dim2: #666;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--txt);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    display: flex;
+  }
+
+  /* ── Left Nav ── */
+  .nav {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 240px;
+    background: #0d0d0d; border-right: 1px solid var(--line);
+    padding: 28px 0; display: flex; flex-direction: column; z-index: 10;
+  }
+  .nav-brand { padding: 0 24px 24px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .nav-brand-hat { font-size: 28px; margin-bottom: 10px; }
+  .nav-brand-name { font-size: 18px; font-weight: 900; letter-spacing: -0.5px; }
+  .nav-brand-name span { background: linear-gradient(180deg,var(--gold2),var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .nav-brand-tag { font-size: 10px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+  .nav-links { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; }
+  .nav-link {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 10px;
+    font-size: 13px; color: var(--dim); text-decoration: none;
+    transition: all 0.15s; cursor: pointer;
+  }
+  .nav-link:hover { background: var(--panel); color: var(--txt); }
+  .nav-link.active { background: var(--panel2); color: var(--txt); }
+  .nav-link.active .nav-num { color: var(--gold); }
+  .nav-num { font-size: 11px; color: var(--dim2); font-family: monospace; min-width: 18px; }
+  .nav-foot { margin-top: auto; padding: 16px 24px 0; font-size: 10px; color: var(--dim2); line-height: 1.6; }
+  .nav-foot span { color: var(--gold); }
+
+  /* ── Content ── */
+  .content { margin-left: 240px; flex: 1; }
+  .page { min-height: 100vh; padding: 80px 56px; max-width: 1000px; display: flex; flex-direction: column; justify-content: center; }
+  .page-eyebrow { font-size: 11px; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 14px; }
+  .page-title { font-size: 40px; font-weight: 900; letter-spacing: -1.5px; margin-bottom: 10px; line-height: 1.05; }
+  .page-sub { font-size: 15px; color: var(--dim); margin-bottom: 48px; max-width: 560px; line-height: 1.6; }
+
+  /* Overview / Cover */
+  #overview { background: radial-gradient(ellipse 70% 50% at 30% 30%, #2a1f00 0%, transparent 70%); }
+  .ov-hat { font-size: 64px; margin-bottom: 24px; filter: drop-shadow(0 0 40px #FFD47166); }
+  .ov-title { font-size: 72px; font-weight: 900; letter-spacing: -3px; line-height: 1; margin-bottom: 16px; }
+  .ov-title span { background: linear-gradient(180deg,var(--gold2),var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .ov-sub { font-size: 17px; color: var(--dim); margin-bottom: 32px; max-width: 480px; line-height: 1.6; }
+  .ov-flow { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 40px; }
+  .ov-flow-step { font-size: 13px; color: var(--gold); font-weight: 600; }
+  .ov-flow-arrow { color: var(--dim2); }
+  .ov-meta { display: flex; gap: 32px; flex-wrap: wrap; }
+  .ov-meta-item { }
+  .ov-meta-k { font-size: 11px; color: var(--dim2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .ov-meta-v { font-size: 14px; color: var(--txt); font-weight: 600; }
+
+  /* Palette */
+  .palette { display: flex; gap: 12px; flex-wrap: wrap; }
+  .swatch { border-radius: 12px; padding: 22px 16px; min-width: 132px; }
+  .swatch-name { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .swatch-hex { font-size: 11px; opacity: 0.7; font-family: monospace; }
+
+  /* Terminology */
+  .term-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .term-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; position: relative; overflow: hidden; }
+  .term-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--gold), transparent); }
+  .term-icon { position: absolute; top: 14px; right: 14px; font-size: 18px; opacity: 0.9; }
+  .term-old { font-size: 11px; color: var(--gray); text-decoration: line-through; margin-bottom: 5px; }
+  .term-new { font-size: 17px; font-weight: 800; margin-bottom: 7px; }
+  .term-desc { font-size: 12px; color: var(--dim2); line-height: 1.5; }
+
+  /* Screens (mockups) */
+  .screens { display: flex; flex-direction: column; gap: 44px; }
+  .screen-label { font-size: 11px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; font-weight: 600; }
+  .mock { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .mock-bar { background: var(--panel2); padding: 10px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+  .mock-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .mock-url { flex: 1; background: #111; border-radius: 6px; padding: 4px 12px; font-size: 11px; color: var(--gray); margin: 0 12px; }
+  .mock-body { padding: 24px; }
+  .screen-cap { font-size: 12px; color: var(--gray); margin-top: 12px; }
+
+  /* Bounty Board */
+  .bb-hero { text-align: center; padding: 28px 24px 36px; }
+  .bb-eyebrow { font-size: 11px; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 10px; }
+  .bb-title { font-size: 30px; font-weight: 900; margin-bottom: 8px; }
+  .bb-sub { font-size: 14px; color: var(--dim); }
+  .bb-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .bb-tabs { display: flex; background: var(--panel2); border-radius: 10px; padding: 4px; width: fit-content; }
+  .bb-tab { padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--dim2); }
+  .bb-tab.active { background: #262626; color: var(--txt); }
+  .bb-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  .bb-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .bb-card.featured { border-color: var(--gold); }
+  .bb-type { font-size: 10px; background: #222; color: var(--dim); padding: 2px 8px; border-radius: 99px; display: inline-block; margin-bottom: 10px; }
+  .bb-ct { font-size: 13px; font-weight: 700; margin-bottom: 6px; line-height: 1.4; }
+  .bb-gold { font-size: 18px; font-weight: 900; color: var(--gold); }
+  .bb-gold span { font-size: 11px; font-weight: 400; color: var(--dim2); }
+  .bb-meta { font-size: 11px; color: var(--dim2); margin-top: 8px; }
+  .bb-btn { margin-top: 12px; width: 100%; padding: 8px; background: #262626; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--txt); cursor: pointer; }
+  .bb-card.featured .bb-btn { background: linear-gradient(180deg,var(--gold2),var(--gold)); color: #3a2f00; }
+
+  /* Task Detail */
+  .td-type { font-size: 11px; background: #222; color: var(--dim); padding: 3px 10px; border-radius: 99px; display: inline-block; margin-bottom: 8px; }
+  .td-title { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
+  .td-desc { font-size: 13px; color: #aaa; line-height: 1.6; }
+  .td-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; background: var(--panel2); border-radius: 12px; padding: 16px; margin: 20px 0; }
+  .td-sl { font-size: 10px; color: var(--dim2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
+  .td-sv { font-size: 20px; font-weight: 900; }
+  .td-sv.gold { color: var(--gold); }
+  .td-sv.sm { font-size: 14px; }
+  .td-badges { display: flex; gap: 8px; margin: 16px 0; }
+  .td-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 4px 10px; border-radius: 99px; }
+  .td-badge.vault { background: #1e1600; color: var(--gold); }
+  .td-badge.marshal { background: #0f1a0f; color: var(--green); }
+  .td-ac-title { font-size: 11px; color: var(--dim2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .td-ac-item { display: flex; gap: 10px; font-size: 13px; color: #ccc; margin-bottom: 8px; }
+  .td-ac-b { color: var(--gold); flex-shrink: 0; }
+  .td-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .td-btn { padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 700; border: none; cursor: pointer; }
+  .td-btn.consult { background: var(--panel2); border: 1px solid #333; color: var(--txt); }
+  .td-btn.gold { background: linear-gradient(180deg,var(--gold2),var(--gold)); color: #3a2f00; }
+
+  /* Publish split */
+  .pub-split { display: grid; grid-template-columns: 1fr 280px; gap: 20px; }
+  .pub-ai { display: flex; gap: 10px; margin-bottom: 12px; }
+  .pub-av { width: 28px; height: 28px; border-radius: 50%; background: #171717; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: var(--gold); flex-shrink: 0; }
+  .pub-bub { background: var(--panel2); border-radius: 12px; border-top-left-radius: 4px; padding: 10px 14px; font-size: 13px; color: #ccc; line-height: 1.5; }
+  .pub-user { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+  .pub-ubub { background: #171717; border-radius: 12px; border-top-right-radius: 4px; padding: 10px 14px; font-size: 13px; max-width: 75%; }
+  .pub-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .pub-chip { padding: 5px 12px; border-radius: 99px; border: 1px solid #333; font-size: 12px; color: var(--dim); }
+  .pub-inbar { display: flex; gap: 8px; border: 1px solid #333; border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+  .pub-in { flex: 1; background: none; border: none; font-size: 13px; color: #ccc; outline: none; }
+  .pub-send { background: #171717; border: none; border-radius: 7px; padding: 6px 14px; font-size: 12px; font-weight: 700; color: var(--txt); }
+  .spec { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .spec-h { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .spec-t { font-size: 14px; font-weight: 800; }
+  .spec-b { font-size: 10px; background: #1e1600; color: var(--gold); padding: 2px 8px; border-radius: 99px; }
+  .spec-f { padding: 12px 16px; border-bottom: 1px solid var(--panel2); }
+  .spec-fl { font-size: 10px; color: var(--gray); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .spec-fv { font-size: 13px; color: #ddd; }
+  .spec-fv.title { font-weight: 800; font-size: 14px; }
+  .spec-fv.gold { color: var(--gold); font-weight: 900; font-size: 18px; }
+  .spec-crit { font-size: 12px; color: #aaa; margin-bottom: 5px; display: flex; gap: 8px; }
+  .spec-cd { color: var(--gold); flex-shrink: 0; }
+  .spec-post { margin: 12px 16px; }
+  .spec-post button { width: 100%; padding: 12px; border-radius: 10px; border: none; background: linear-gradient(180deg,var(--gold2),var(--gold)); color: #3a2f00; font-size: 13px; font-weight: 800; }
+
+  /* Ledger */
+  .lg-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 24px; }
+  .lg-stat { background: var(--panel); border: 1px solid #1e1e1e; border-radius: 12px; padding: 16px; }
+  .lg-n { font-size: 28px; font-weight: 900; }
+  .lg-n.gold { color: var(--gold); }
+  .lg-l { font-size: 11px; color: var(--dim2); margin-top: 4px; }
+  .lg-group { margin-bottom: 20px; }
+  .lg-gt { font-size: 11px; color: var(--gray); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
+  .lg-row { background: var(--panel); border: 1px solid #1e1e1e; border-radius: 10px; padding: 14px 16px; margin-bottom: 6px; display: flex; align-items: center; gap: 16px; }
+  .lg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .lg-info { flex: 1; }
+  .lg-tt { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .lg-tm { font-size: 11px; color: var(--dim2); }
+  .lg-g { font-size: 14px; font-weight: 800; color: var(--gold); }
+  .lg-s { font-size: 11px; padding: 3px 9px; border-radius: 99px; }
+
+  /* Detail cards */
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .detail-card { background: var(--panel); border: 1px solid #1e1e1e; border-radius: 14px; padding: 24px; }
+  .detail-ct { font-size: 13px; font-weight: 800; margin-bottom: 16px; color: var(--gold); }
+  .detail-big { font-size: 28px; margin-bottom: 8px; }
+  .detail-txt { font-size: 13px; color: #aaa; line-height: 1.6; }
+
+  /* Restraint */
+  .restraint-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  .restraint-card { background: #1a0808; border: 1px solid #3a1010; border-radius: 12px; padding: 18px; }
+  .restraint-x { font-size: 18px; margin-bottom: 8px; }
+  .restraint-t { font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #ff8080; }
+  .restraint-d { font-size: 12px; color: var(--dim); line-height: 1.5; }
+
+  @media (max-width: 860px) {
+    .nav { width: 56px; }
+    .nav-brand-name, .nav-brand-tag, .nav-link span:not(.nav-num), .nav-foot { display: none; }
+    .content { margin-left: 56px; }
+    .page { padding: 60px 24px; }
+    .bb-cards, .pub-split, .td-stats, .lg-stats, .detail-grid, .restraint-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── LEFT NAV ── -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-brand-hat">🤠</div>
+    <div class="nav-brand-name"><span>Bounty Hunter</span></div>
+    <div class="nav-brand-tag">Design · v1.0</div>
+  </div>
+  <div class="nav-links">
+    <a class="nav-link active" data-target="overview"><span class="nav-num">00</span><span>Overview</span></a>
+    <a class="nav-link" data-target="color"><span class="nav-num">01</span><span>Color</span></a>
+    <a class="nav-link" data-target="copy"><span class="nav-num">02</span><span>Terminology</span></a>
+    <a class="nav-link" data-target="screens"><span class="nav-num">03</span><span>Screens</span></a>
+    <a class="nav-link" data-target="detail"><span class="nav-num">04</span><span>Visual Detail</span></a>
+    <a class="nav-link" data-target="restraint"><span class="nav-num">05</span><span>Restraint</span></a>
+  </div>
+  <div class="nav-foot">Post it. Claim it.<br/><span>Vault it.</span></div>
+</nav>
+
+<div class="content">
+
+  <!-- 00 OVERVIEW -->
+  <section class="page" id="overview">
+    <div class="ov-hat">🤠</div>
+    <div class="ov-title"><span>Bounty Hunter</span></div>
+    <div class="ov-sub">西部赏金猎人主题 — 在现有黑金品牌色上叠加一层江湖氛围感，无需大改视觉体系。</div>
+    <div class="ov-flow">
+      <span class="ov-flow-step">Post a Bounty</span><span class="ov-flow-arrow">→</span>
+      <span class="ov-flow-step">Claim it</span><span class="ov-flow-arrow">→</span>
+      <span class="ov-flow-step">On the Hunt</span><span class="ov-flow-arrow">→</span>
+      <span class="ov-flow-step">Judged by the Marshal</span><span class="ov-flow-arrow">→</span>
+      <span class="ov-flow-step">Locked in the Vault</span>
+    </div>
+    <div class="ov-meta">
+      <div class="ov-meta-item"><div class="ov-meta-k">改动范围</div><div class="ov-meta-v">文案 + 细节符号</div></div>
+      <div class="ov-meta-item"><div class="ov-meta-k">主色</div><div class="ov-meta-v">黑金不变</div></div>
+      <div class="ov-meta-item"><div class="ov-meta-k">页面</div><div class="ov-meta-v">4 个核心页</div></div>
+      <div class="ov-meta-item"><div class="ov-meta-k">风险</div><div class="ov-meta-v">低 · 不碰组件结构</div></div>
+    </div>
+    <p style="margin-top:40px;font-size:12px;color:var(--dim2)">← 左侧目录可跳转每一节</p>
+  </section>
+
+  <!-- 01 COLOR -->
+  <section class="page" id="color">
+    <div class="page-eyebrow">01 · Color</div>
+    <h2 class="page-title">色板不变，只加氛围</h2>
+    <p class="page-sub">沿用现有黑金主色调，西部氛围来自文案和细节符号，不是靠换颜色。</p>
+    <div class="palette">
+      <div class="swatch" style="background:#171717"><div class="swatch-name">Gunmetal</div><div class="swatch-hex">#171717 · 主按钮</div></div>
+      <div class="swatch" style="background:#FFD471;color:#3a2f00"><div class="swatch-name">Gold</div><div class="swatch-hex">#FFD471 · 品牌强调</div></div>
+      <div class="swatch" style="background:linear-gradient(180deg,#FFE9B6,#FFD471);color:#3a2f00"><div class="swatch-name">Gold Gradient</div><div class="swatch-hex">#FFE9B6→#FFD471 · CTA</div></div>
+      <div class="swatch" style="background:#36EA60;color:#0a1a0a"><div class="swatch-name">Vault Green</div><div class="swatch-hex">#36EA60 · 完成</div></div>
+      <div class="swatch" style="background:#368AEA"><div class="swatch-name">Hunt Blue</div><div class="swatch-hex">#368AEA · 进行中</div></div>
+      <div class="swatch" style="background:#555"><div class="swatch-name">Gone Cold</div><div class="swatch-hex">#555 · 过期</div></div>
+    </div>
+  </section>
+
+  <!-- 02 TERMINOLOGY -->
+  <section class="page" id="copy">
+    <div class="page-eyebrow">02 · Copy</div>
+    <h2 class="page-title">术语表</h2>
+    <p class="page-sub">每个替换都有逻辑，不是硬套西部词——改了说得通，也能给新用户快速建立心智。</p>
+    <div class="term-grid">
+      <div class="term-card"><div class="term-icon">📋</div><div class="term-old">Task Square</div><div class="term-new">Bounty Board</div><div class="term-desc">悬赏榜单，猎人来挑榜接单</div></div>
+      <div class="term-card"><div class="term-icon">📮</div><div class="term-old">Post a Task</div><div class="term-new">Post a Bounty</div><div class="term-desc">发布悬赏而非"发任务"</div></div>
+      <div class="term-card"><div class="term-icon">🤝</div><div class="term-old">Accept Task</div><div class="term-new">Claim this Bounty</div><div class="term-desc">接榜，主动出击的气场</div></div>
+      <div class="term-card"><div class="term-icon">📒</div><div class="term-old">My Tasks</div><div class="term-new">My Ledger</div><div class="term-desc">账本，涵盖发单+接单流水</div></div>
+      <div class="term-card"><div class="term-icon">🏇</div><div class="term-old">In Progress</div><div class="term-new">On the Hunt</div><div class="term-desc">追踪中，猎人正在行动</div></div>
+      <div class="term-card"><div class="term-icon">❄️</div><div class="term-old">Expired</div><div class="term-new">Gone Cold</div><div class="term-desc">线索断了，案子凉了</div></div>
+      <div class="term-card"><div class="term-icon">🔒</div><div class="term-old">Completed</div><div class="term-new">Locked in the Vault</div><div class="term-desc">黄金入库，任务收结</div></div>
+      <div class="term-card"><div class="term-icon">⚖️</div><div class="term-old">AI Verified</div><div class="term-new">Judged by the Marshal</div><div class="term-desc">法警(AI)裁判，权威感</div></div>
+      <div class="term-card"><div class="term-icon">💰</div><div class="term-old">Price / Reward</div><div class="term-new">Gold (cr)</div><div class="term-desc">credits = 金子，单位简洁</div></div>
+      <div class="term-card"><div class="term-icon">📤</div><div class="term-old">Submit Deliverable</div><div class="term-new">Submit Proof of Work</div><div class="term-desc">交差，出示工作证明</div></div>
+      <div class="term-card"><div class="term-icon">🔐</div><div class="term-old">Escrow-backed</div><div class="term-new">Vault-backed</div><div class="term-desc">金库担保，比 Escrow 有画面</div></div>
+      <div class="term-card"><div class="term-icon">✦</div><div class="term-old">• bullet</div><div class="term-new">✦ Gold Star</div><div class="term-desc">验收标准用金色✦代替 bullet</div></div>
+    </div>
+  </section>
+
+  <!-- 03 SCREENS -->
+  <section class="page" id="screens">
+    <div class="page-eyebrow">03 · Screens</div>
+    <h2 class="page-title">页面效果</h2>
+    <p class="page-sub">4 个核心页面的高保真视觉还原。</p>
+    <div class="screens">
+
+      <!-- Bounty Board -->
+      <div>
+        <div class="screen-label">Bounty Board — 任务广场</div>
+        <div class="mock">
+          <div class="mock-bar"><div class="mock-dot" style="background:#ff5f57"></div><div class="mock-dot" style="background:#ffbe2e"></div><div class="mock-dot" style="background:#28c840"></div><div class="mock-url">bounty-hunter.ai / board</div></div>
+          <div class="mock-body">
+            <div class="bb-hero"><div class="bb-eyebrow">✦ The Bounty Board ✦</div><div class="bb-title">Find your next target.</div><div class="bb-sub">Every bounty is vault-backed. Every payout is instant.</div></div>
+            <div class="bb-top">
+              <div class="bb-tabs"><div class="bb-tab active">All</div><div class="bb-tab">Code</div><div class="bb-tab">Media</div><div class="bb-tab">Docs</div></div>
+              <div style="font-size:12px;color:var(--gray)">12 open bounties</div>
+            </div>
+            <div class="bb-cards">
+              <div class="bb-card featured"><div class="bb-type">🖥 Code</div><div class="bb-ct">React Dashboard with Real-time Analytics</div><div class="bb-gold">8,000 <span>cr · ~$8</span></div><div class="bb-meta">⏰ 7 days left · 3 hunters looking</div><button class="bb-btn">✦ Claim this Bounty</button></div>
+              <div class="bb-card"><div class="bb-type">📄 Document</div><div class="bb-ct">SaaS Privacy Policy (GDPR + CCPA)</div><div class="bb-gold">2,500 <span>cr · ~$2.5</span></div><div class="bb-meta">⏰ 5 days left</div><button class="bb-btn">Details →</button></div>
+              <div class="bb-card"><div class="bb-type">🎬 Media</div><div class="bb-ct">60s Product Demo Video — AI-generated</div><div class="bb-gold">5,000 <span>cr · ~$5</span></div><div class="bb-meta">⏰ 10 days left</div><button class="bb-btn">Details →</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="screen-cap">featured 悬赏卡边框高亮 + 金色 CTA；其余白字按钮</div>
+      </div>
+
+      <!-- Detail -->
+      <div>
+        <div class="screen-label">Bounty Detail — 任务详情</div>
+        <div class="mock">
+          <div class="mock-bar"><div class="mock-dot" style="background:#ff5f57"></div><div class="mock-dot" style="background:#ffbe2e"></div><div class="mock-dot" style="background:#28c840"></div><div class="mock-url">bounty-hunter.ai / bounty / T-2025-001</div></div>
+          <div class="mock-body">
+            <div class="td-type">🖥 Code</div>
+            <div class="td-title">React Dashboard with Real-time Analytics</div>
+            <div class="td-desc">Build a responsive admin dashboard using React + Recharts with at least 4 chart types, dark mode, and live WebSocket data feed simulation.</div>
+            <div class="td-stats">
+              <div><div class="td-sl">Gold Bounty</div><div class="td-sv gold">8,000 <span style="font-size:12px;color:var(--dim);font-weight:400">cr</span></div></div>
+              <div><div class="td-sl">Deadline</div><div class="td-sv sm">Jul 2, 2025</div><div style="font-size:11px;color:var(--dim)">7d left</div></div>
+              <div><div class="td-sl">Status</div><div class="td-sv sm" style="color:var(--green)">Open</div></div>
+            </div>
+            <div class="td-ac-title">Proof Requirements</div>
+            <div class="td-ac-item"><span class="td-ac-b">✦</span> Public GitHub repo with README and live demo URL</div>
+            <div class="td-ac-item"><span class="td-ac-b">✦</span> Includes Line, Bar, Pie, and Area chart components</div>
+            <div class="td-ac-item"><span class="td-ac-b">✦</span> Dark mode toggle functional in all views</div>
+            <div class="td-badges"><span class="td-badge vault">🔒 Vault-backed</span><span class="td-badge marshal">⚖️ Marshal-judged</span></div>
+            <div class="td-actions"><button class="td-btn consult">💬 Ask questions</button><button class="td-btn gold">Claim this Bounty →</button></div>
+          </div>
+        </div>
+        <div class="screen-cap">✦ 替代 ✓ 作为验收 bullet；双按钮；金色 Claim</div>
+      </div>
+
+      <!-- Publish -->
+      <div>
+        <div class="screen-label">Post a Bounty — 发布页（Split Panel）</div>
+        <div class="mock">
+          <div class="mock-bar"><div class="mock-dot" style="background:#ff5f57"></div><div class="mock-dot" style="background:#ffbe2e"></div><div class="mock-dot" style="background:#28c840"></div><div class="mock-url">bounty-hunter.ai / post</div></div>
+          <div class="mock-body">
+            <div class="pub-split">
+              <div>
+                <div class="pub-ai"><div class="pub-av">AI</div><div class="pub-bub">Hey! What are you trying to get done? Tell me in your own words — I'll help shape it into a clear bounty.</div></div>
+                <div class="pub-user"><div class="pub-ubub">I need a landing page for my AI email tool</div></div>
+                <div class="pub-ai"><div class="pub-av">AI</div><div class="pub-bub">That sounds like a great project! Are you targeting indie developers, or businesses that use AI email products?</div></div>
+                <div class="pub-chips"><div class="pub-chip">Keep it simple</div><div class="pub-chip">You decide</div><div class="pub-chip">Wrap it up →</div><div class="pub-chip">Budget flexible</div></div>
+                <div class="pub-inbar"><input class="pub-in" placeholder="Describe your bounty… (↵ send, Shift+↵ newline)" /><button class="pub-send">Send</button></div>
+              </div>
+              <div>
+                <div class="spec">
+                  <div class="spec-h"><span class="spec-t">Bounty Spec</span><span class="spec-b">✦ editable</span></div>
+                  <div class="spec-f"><div class="spec-fl">Title</div><div class="spec-fv title">AI Email Tool Landing Page</div></div>
+                  <div class="spec-f"><div class="spec-fl">Description</div><div class="spec-fv" style="font-size:12px;color:#aaa;line-height:1.5">Conversion-focused landing page for an AI-powered email campaign tool targeting SaaS founders.</div></div>
+                  <div class="spec-f"><div class="spec-fl">Proof Requirements</div><div class="spec-crit"><span class="spec-cd">✦</span> Live URL accessible publicly</div><div class="spec-crit"><span class="spec-cd">✦</span> Hero, features & CTA sections</div><div class="spec-crit"><span class="spec-cd">✦</span> Mobile-responsive layout</div></div>
+                  <div class="spec-f" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><div class="spec-fl">Gold (cr)</div><div class="spec-fv gold">3,000</div></div><div><div class="spec-fl">Days</div><div class="spec-fv" style="font-size:18px;font-weight:900">7</div></div></div>
+                  <div class="spec-post"><button>✦ Post Bounty · Lock 3,000 cr</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="screen-cap">左 AI 对话 + Quick Chips；右实时填充 Spec、字段可编辑；Post 金色按钮</div>
+      </div>
+
+      <!-- Ledger -->
+      <div>
+        <div class="screen-label">My Ledger — 我的账本</div>
+        <div class="mock">
+          <div class="mock-bar"><div class="mock-dot" style="background:#ff5f57"></div><div class="mock-dot" style="background:#ffbe2e"></div><div class="mock-dot" style="background:#28c840"></div><div class="mock-url">bounty-hunter.ai / ledger</div></div>
+          <div class="mock-body">
+            <div style="font-size:18px;font-weight:900;margin-bottom:20px">My Ledger</div>
+            <div class="lg-stats">
+              <div class="lg-stat"><div class="lg-n">4</div><div class="lg-l">Posted</div></div>
+              <div class="lg-stat"><div class="lg-n">2</div><div class="lg-l">On the Hunt</div></div>
+              <div class="lg-stat"><div class="lg-n gold">12,500</div><div class="lg-l">cr in Vault</div></div>
+              <div class="lg-stat"><div class="lg-n" style="color:var(--green)">3</div><div class="lg-l">Vault-locked</div></div>
+            </div>
+            <div class="lg-group"><div class="lg-gt">On the Hunt</div>
+              <div class="lg-row"><div class="lg-dot" style="background:#368AEA"></div><div class="lg-info"><div class="lg-tt">React Dashboard with Analytics</div><div class="lg-tm">Posted Jun 20 · 7 days left</div></div><div class="lg-g">8,000 cr</div><div class="lg-s" style="background:#0a1a2a;color:#368AEA">On the Hunt</div></div>
+              <div class="lg-row"><div class="lg-dot" style="background:#368AEA"></div><div class="lg-info"><div class="lg-tt">AI Email Landing Page</div><div class="lg-tm">Posted Jun 22 · 5 days left</div></div><div class="lg-g">3,000 cr</div><div class="lg-s" style="background:#0a1a2a;color:#368AEA">On the Hunt</div></div>
+            </div>
+            <div class="lg-group"><div class="lg-gt">Locked in the Vault</div>
+              <div class="lg-row"><div class="lg-dot" style="background:#36EA60"></div><div class="lg-info"><div class="lg-tt">SaaS Privacy Policy</div><div class="lg-tm">Settled Jun 18 · Marshal approved</div></div><div class="lg-g">2,500 cr</div><div class="lg-s" style="background:#0a1a0a;color:#36EA60">Locked</div></div>
+            </div>
+            <div class="lg-group"><div class="lg-gt">Gone Cold</div>
+              <div class="lg-row"><div class="lg-dot" style="background:#555"></div><div class="lg-info"><div class="lg-tt">Instagram Reel Script Pack</div><div class="lg-tm">Expired Jun 10 · No hunters claimed</div></div><div class="lg-g" style="color:#555">1,000 cr</div><div class="lg-s" style="background:#1a1a1a;color:#555">Gone Cold</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="screen-cap">4 个核心数字卡；按状态分组；蓝=进行 绿=完成 灰=过期</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 04 DETAIL -->
+  <section class="page" id="detail">
+    <div class="page-eyebrow">04 · Visual Detail</div>
+    <h2 class="page-title">细节规范</h2>
+    <p class="page-sub">能落地的具体说明，不做虚的。</p>
+    <div class="detail-grid">
+      <div class="detail-card"><div class="detail-ct">符号系统</div><div class="detail-big">✦</div><div class="detail-txt">验收标准 bullet 用 <b>✦</b>(U+2736) 替代 ✓/•，颜色 #FFD471，深色背景辨识度高。也用作 CTA 前缀，如 <b>✦ Post Bounty</b>。</div></div>
+      <div class="detail-card"><div class="detail-ct">🤠 表情用法</div><div class="detail-big">🤠</div><div class="detail-txt">只在<b>成功/完成状态页</b>用一次（如发布成功）。日常 UI 不出现，避免廉价感。例：发布成功 → "🤠 Bounty posted. The hunt is on."</div></div>
+      <div class="detail-card"><div class="detail-ct">字重策略</div><div style="margin-bottom:8px"><div style="font-size:22px;font-weight:900">font-weight: 900</div><div style="font-size:16px;font-weight:700;color:#aaa">font-weight: 700</div><div style="font-size:13px;font-weight:400;color:#777">font-weight: 400</div></div><div class="detail-txt">页面标题 900 · section 700 · 正文 400。字重对比即设计对比，不靠加边框。</div></div>
+      <div class="detail-card"><div class="detail-ct">状态色编码</div><div style="display:flex;flex-direction:column;gap:8px;font-size:12px;margin-top:4px">
+        <div style="display:flex;align-items:center;gap:10px"><div style="width:10px;height:10px;border-radius:50%;background:#36EA60"></div><span style="color:#aaa">Open / Completed ← 绿</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><div style="width:10px;height:10px;border-radius:50%;background:#368AEA"></div><span style="color:#aaa">On the Hunt ← 蓝</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><div style="width:10px;height:10px;border-radius:50%;background:#FEC33A"></div><span style="color:#aaa">Under Review ← 黄</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><div style="width:10px;height:10px;border-radius:50%;background:#555"></div><span style="color:#aaa">Gone Cold ← 灰</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><div style="width:10px;height:10px;border-radius:50%;background:#FF4C4C"></div><span style="color:#aaa">Failed ← 红</span></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- 05 RESTRAINT -->
+  <section class="page" id="restraint">
+    <div class="page-eyebrow">05 · 克制</div>
+    <h2 class="page-title">不做的事</h2>
+    <p class="page-sub">西部主题的风险是走向廉价。这些刻意不碰。</p>
+    <div class="restraint-grid">
+      <div class="restraint-card"><div class="restraint-x">🚫</div><div class="restraint-t">不加牛仔插图</div><div class="restraint-d">没有马、枪、荒漠背景图。视觉保持极简商业风。</div></div>
+      <div class="restraint-card"><div class="restraint-x">🚫</div><div class="restraint-t">不用西部字体</div><div class="restraint-d">系统字体栈不变。花体/衬线在深色界面可读性差。</div></div>
+      <div class="restraint-card"><div class="restraint-x">🚫</div><div class="restraint-t">不换主色调</div><div class="restraint-d">黑金是 GlobalGPT 品牌色，dispatch 不自立门户换色。</div></div>
+    </div>
+    <p style="margin-top:40px;font-size:13px;color:var(--dim2)">Bounty Hunter · Design Proposal v1.0 · <span style="color:var(--gold)">Post it. Claim it. Vault it.</span></p>
+  </section>
+
+</div>
+
+<script>
+  // Scroll-spy: highlight nav link of section in view + click-to-jump
+  const links = document.querySelectorAll('.nav-link');
+  const sections = [...links].map(l => document.getElementById(l.dataset.target));
+  links.forEach(l => l.addEventListener('click', () => {
+    document.getElementById(l.dataset.target).scrollIntoView({ behavior: 'smooth' });
+  }));
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.toggle('active', l.dataset.target === e.target.id));
+      }
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  sections.forEach(s => obs.observe(s));
+</script>
+
+</body>
+</html>

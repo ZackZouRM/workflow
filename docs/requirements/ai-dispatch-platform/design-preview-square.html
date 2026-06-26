@@ -1,0 +1,190 @@
+<!doctype html>
+<!--
+  任务广场 P01 · 重做 v3（design preview）
+  调整（2026-06-23 反馈②）：
+   - 顶部压成「一条横通 banner」：左右分(左发单/右接单) + 三特点缩成底部一行图标条。
+   - 文字大幅缩减、特点图形化。banner 垫深色背景图(现为 CSS 占位，注释标了换图位)。
+   - 发单侧有按钮(Post a Task)；接单侧无按钮(自己往下看列表)。
+   - banner 高度收紧，下面任务列表立刻可见。
+  约束：将嵌入 GlobalGPT(顶导/侧栏复用)，本页不做重顶导。视觉对齐 glb_site，全英文。
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Task Square · Preview</title>
+<style>
+  :root{
+    --bg:#fafafa; --surface:#fff; --soft:#f5f5f5;
+    --text:#0a0a0a; --muted:#737373; --border:#e5e5e5;
+    --primary:#171717; --primary-fg:#fafafa;
+    --gold-from:#ffe9b6; --gold-to:#ffd471; --marketing:#f4a04c;
+    --success:#1a7f37; --success-bg:#e7f9ec;
+    --hint:#8a6d00; --hint-bg:#fff6d6;
+    --link:#368aea; --danger:#d92d20;
+    --radius:12px;
+    font-family:'PingFang SC',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+  .banner{background:var(--hint-bg);border-bottom:1px solid #f0d68a;color:var(--hint);font-size:12px;padding:8px 24px}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+  .btn{border:0;border-radius:10px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+  .btn-gold{background:linear-gradient(180deg,var(--gold-from),var(--gold-to));color:#3a2f00}
+
+  /* ---------- HERO BANNER (one compact strip) ---------- */
+  .hero-banner{position:relative;border-radius:18px;overflow:hidden;background:#0d0d0d;color:#fff;margin:22px 0 22px}
+  /* 背景图位：把 background-image 换成 url(/your-bg.jpg) 即可；现为 CSS 占位渐变光晕 */
+  .hero-bg{position:absolute;inset:0;
+    background:
+      radial-gradient(circle at 82% 18%, rgba(255,212,113,.22), transparent 46%),
+      radial-gradient(circle at 12% 92%, rgba(255,212,113,.10), transparent 42%),
+      linear-gradient(180deg,#121212,#0a0a0a);}
+  .hero-bg::after{content:"bg image goes here";position:absolute;right:14px;bottom:10px;font-size:10px;color:#3a3a3a}
+  .hero-content{position:relative;padding:24px 30px}
+  .hero-row{display:grid;grid-template-columns:1fr 1px 1fr;gap:26px;align-items:start}
+  @media(max-width:760px){.hero-row{grid-template-columns:1fr}.vline{display:none}}
+  .vline{align-self:stretch;background:#262626}
+  .half .ico{font-size:22px}
+  .half h2{font-size:24px;font-weight:800;line-height:1.15;margin-top:4px}
+  .half h2 .hl{background:linear-gradient(90deg,var(--gold-from),var(--gold-to));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .half p{margin-top:6px;font-size:13px;color:#c9c9c9;max-width:380px}
+  .half .act{margin-top:14px;min-height:40px}
+  .half .hintline{margin-top:14px;font-size:13px;color:var(--gold-to);font-weight:600}
+
+  .feat-strip{display:flex;gap:30px;justify-content:center;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid #232323}
+  .feat-strip .f{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#ececec}
+  .feat-strip .f .e{font-size:18px}
+
+  /* ---------- TOOLBAR ---------- */
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 14px;flex-wrap:wrap}
+  .h-open{font-size:18px;font-weight:800}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{padding:6px 13px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--muted);cursor:pointer}
+  .tab.active{background:var(--primary);color:var(--primary-fg);border-color:var(--primary);font-weight:600}
+
+  /* ---------- CARD GRID ---------- */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:48px}
+  @media(max-width:980px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:660px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:11px;transition:.15s}
+  .card:hover{box-shadow:0 10px 28px rgba(0,0,0,.08);transform:translateY(-2px);border-color:#d4d4d4}
+  .card-top{display:flex;align-items:center;justify-content:space-between}
+  .type{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);background:var(--soft);padding:3px 9px;border-radius:7px}
+  .when{font-size:12px;color:#a3a3a3}
+  .title{font-size:16px;font-weight:700;line-height:1.3}
+  .ai-row{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px}
+  .chip-ai{background:linear-gradient(180deg,#fff6d6,#ffe9b6);color:#7a5c00}
+  .chip-ok{background:var(--success-bg);color:var(--success)}
+  .pay{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed #eee;border-bottom:1px dashed #eee}
+  .pay .amt{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .pay .unit{font-size:12px;color:var(--muted)}
+  .pay .escrow{font-size:11px;color:var(--success);font-weight:600}
+  .pay .left{margin-left:auto;font-size:12px;color:var(--danger);font-weight:600}
+  .poster{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .ava{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+  .actions button{border-radius:9px;padding:10px;font-weight:700;font-size:13.5px;cursor:pointer;border:0;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+  .chat{background:linear-gradient(180deg,var(--gold-from),var(--gold-to));color:#3a2f00}
+  .accept{background:var(--primary);color:var(--primary-fg)}
+
+  .fab{position:fixed;right:20px;bottom:20px;background:linear-gradient(180deg,var(--gold-from),var(--gold-to));color:#3a2f00;border:0;border-radius:999px;padding:13px 19px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(255,180,40,.4)}
+</style>
+</head>
+<body>
+<div class="banner">🎨 Design preview — v3: one compact banner (dual entry + feature strip), list visible right away.</div>
+
+<div class="wrap">
+  <!-- ONE COMPACT HERO BANNER -->
+  <section class="hero-banner">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-row">
+        <div class="half">
+          <div class="ico">📣</div>
+          <h2>Say it. Someone builds it.</h2>
+          <p>One sentence → AI writes the spec, sets the price, locks credits in escrow.</p>
+          <div class="act"><button class="btn btn-gold">＋ Post a Task</button></div>
+        </div>
+        <div class="vline"></div>
+        <div class="half">
+          <div class="ico">🛠</div>
+          <h2>Build it. <span class="hl">Get paid.</span></h2>
+          <p>Clear spec, fixed payout, paid the moment AI verifies — 50% on pass.</p>
+          <div class="hintline">Pick a task below ↓</div>
+        </div>
+      </div>
+      <div class="feat-strip">
+        <span class="f"><span class="e">🔒</span> Escrow-backed</span>
+        <span class="f"><span class="e">🤖</span> AI-verified delivery</span>
+        <span class="f"><span class="e">⚡</span> 50% released on pass</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPEN TASKS -->
+  <div class="toolbar">
+    <span class="h-open">Open tasks</span>
+    <div class="tabs">
+      <span class="tab active">All</span>
+      <span class="tab">🌐 Web URL</span>
+      <span class="tab">📄 Document</span>
+      <span class="tab">🎞 Media</span>
+      <span class="tab">💻 Code</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-top"><span class="type">🌐 Web URL</span><span class="when">posted 2h ago</span></div>
+      <div class="title">Coffee-shop landing page that drives walk-ins</div>
+      <div class="ai-row"><span class="chip chip-ai">🤖 Spec structured by AI</span><span class="chip chip-ok">✓ 5 checks</span></div>
+      <div class="pay"><span class="amt">1,000</span><span class="unit">credits</span><span class="escrow">🔒 in escrow</span><span class="left">⏳ 5d left</span></div>
+      <div class="poster"><span class="ava" style="background:#f4a04c">M</span> Mira&apos;s Coffee</div>
+      <div class="actions"><button class="chat">💬 Chat to learn more</button><button class="accept">Accept &amp; start</button></div>
+    </div>
+    <div class="card">
+      <div class="card-top"><span class="type">📄 Document</span><span class="when">posted 5h ago</span></div>
+      <div class="title">Seed-round pitch deck — 12 slides, investor-ready</div>
+      <div class="ai-row"><span class="chip chip-ai">🤖 Spec structured by AI</span><span class="chip chip-ok">✓ 6 checks</span></div>
+      <div class="pay"><span class="amt">2,500</span><span class="unit">credits</span><span class="escrow">🔒 in escrow</span><span class="left">⏳ 3d left</span></div>
+      <div class="poster"><span class="ava" style="background:#368aea">A</span> Axon Labs</div>
+      <div class="actions"><button class="chat">💬 Chat to learn more</button><button class="accept">Accept &amp; start</button></div>
+    </div>
+    <div class="card">
+      <div class="card-top"><span class="type">🌐 Web URL</span><span class="when">posted 1d ago</span></div>
+      <div class="title">Product feature-comparison landing page</div>
+      <div class="ai-row"><span class="chip chip-ai">🤖 Spec structured by AI</span><span class="chip chip-ok">✓ 7 checks</span></div>
+      <div class="pay"><span class="amt">1,800</span><span class="unit">credits</span><span class="escrow">🔒 in escrow</span><span class="left">⏳ 7d left</span></div>
+      <div class="poster"><span class="ava" style="background:#1a7f37">N</span> Nimbus</div>
+      <div class="actions"><button class="chat">💬 Chat to learn more</button><button class="accept">Accept &amp; start</button></div>
+    </div>
+    <div class="card">
+      <div class="card-top"><span class="type">📄 Document</span><span class="when">posted 1d ago</span></div>
+      <div class="title">Brand guideline one-pager (logo, colors, type)</div>
+      <div class="ai-row"><span class="chip chip-ai">🤖 Spec structured by AI</span><span class="chip chip-ok">✓ 4 checks</span></div>
+      <div class="pay"><span class="amt">900</span><span class="unit">credits</span><span class="escrow">🔒 in escrow</span><span class="left">⏳ 2d left</span></div>
+      <div class="poster"><span class="ava" style="background:#171717">K</span> Kettle Studio</div>
+      <div class="actions"><button class="chat">💬 Chat to learn more</button><button class="accept">Accept &amp; start</button></div>
+    </div>
+    <div class="card">
+      <div class="card-top"><span class="type">🌐 Web URL</span><span class="when">posted 3h ago</span></div>
+      <div class="title">Event registration page with live countdown</div>
+      <div class="ai-row"><span class="chip chip-ai">🤖 Spec structured by AI</span><span class="chip chip-ok">✓ 6 checks</span></div>
+      <div class="pay"><span class="amt">1,400</span><span class="unit">credits</span><span class="escrow">🔒 in escrow</span><span class="left">⏳ 4d left</span></div>
+      <div class="poster"><span class="ava" style="background:#d92d20">R</span> RunClub</div>
+      <div class="actions"><button class="chat">💬 Chat to learn more</button><button class="accept">Accept &amp; start</button></div>
+    </div>
+    <div class="card" style="border:1.5px dashed #d4b24a;background:linear-gradient(180deg,#fffdf5,#fff);justify-content:center;text-align:center;gap:8px">
+      <div style="font-size:24px">📣</div>
+      <div class="title" style="margin:0">Got something to build?</div>
+      <p style="font-size:13px;color:var(--muted)">One sentence — AI does spec, price &amp; escrow.</p>
+      <button class="btn btn-gold" style="width:100%">＋ Post a Task</button>
+    </div>
+  </div>
+</div>
+
+<button class="fab">＋ Post a Task</button>
+</body>
+</html>
