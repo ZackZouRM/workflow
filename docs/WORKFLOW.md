@@ -161,7 +161,7 @@ The shareable workflow repository is:
 ZackZouRM/workflow
 ```
 
-Use branch `codex` for Codex-maintained workflow docs unless the user asks for another branch.
+Branches are per-maintainer to avoid multi-agent overwrites: `codex` is maintained by Codex and **must never be touched by Claude**; `claude-code` is the Claude-maintained branch; `main` is the integration branch. Claude pushes its workflow-doc updates to `claude-code` only. Pushing to ZackZouRM-owned repos requires the owner's own credential with the URL carrying the username — `https://ZackZouRM@github.com/ZackZouRM/workflow.git` (a username-less URL resolves to the wrong stored account and 403s; a fine-grained PAT from a different account cannot push here at all).
 
 Mirror only the materials needed to understand and reuse the working method:
 
@@ -179,4 +179,4 @@ Before pushing the workflow mirror:
 - Confirm the target remote and branch.
 - Run a sensitive-information scan for API keys, passwords, database hosts, local environment files, and private keys.
 - Commit only the shareable documentation set.
-- Push to `origin codex`.
+- Push to the Claude-maintained branch `claude-code` (never `codex`).
