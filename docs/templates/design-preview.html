@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Requirement Design Preview</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-soft: #eef3f8;
+      --text: #172033;
+      --muted: #64748b;
+      --border: #d7dde8;
+      --primary: #2563eb;
+      --primary-soft: #dbeafe;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --danger: #b42318;
+      --danger-soft: #fee4e2;
+      --radius: 8px;
+      font-family: Inter, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 232px minmax(0, 1fr);
+    }
+
+    .sidebar {
+      background: #172033;
+      color: #dbe4f0;
+      padding: 20px 16px;
+    }
+
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 22px;
+    }
+
+    .nav-group {
+      margin: 18px 0 8px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    .nav-item {
+      padding: 9px 10px;
+      border-radius: 6px;
+      color: #dbe4f0;
+      margin-bottom: 4px;
+    }
+
+    .nav-item.active {
+      background: #25324a;
+      color: #ffffff;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 22px;
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    .hint {
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font: inherit;
+      min-height: 36px;
+    }
+
+    button.primary {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .toolbar,
+    .section,
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      min-width: 180px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      padding: 8px 10px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+      gap: 14px;
+    }
+
+    .section {
+      overflow: hidden;
+    }
+
+    .section-header,
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title,
+    .panel-title {
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tag.good {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tag.warn {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .tag.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .panel {
+      padding-bottom: 14px;
+    }
+
+    .panel-body {
+      padding: 14px 16px 0;
+    }
+
+    .preview-block {
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdff;
+      margin-bottom: 12px;
+    }
+
+    .preview-label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #eef2f7;
+    }
+
+    .row:last-child {
+      border-bottom: 0;
+    }
+
+    .empty {
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      color: var(--muted);
+      background: #fbfdff;
+    }
+
+    @media (max-width: 900px) {
+      .page {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        display: none;
+      }
+
+      .main {
+        padding: 16px;
+      }
+
+      .topbar,
+      .toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .actions {
+        justify-content: flex-start;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <aside class="sidebar">
+      <div class="brand">OMS Design Preview</div>
+      <div class="nav-group">业务模块</div>
+      <div class="nav-item active">当前需求页面</div>
+      <div class="nav-item">相关配置</div>
+      <div class="nav-item">发布记录</div>
+      <div class="nav-group">系统</div>
+      <div class="nav-item">权限管理</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1>需求名称 / 页面名称</h1>
+          <div class="hint">一句话说明运营用户进入这个页面后要完成什么。</div>
+        </div>
+        <div class="actions">
+          <button>取消</button>
+          <button>预览</button>
+          <button class="primary">保存配置</button>
+        </div>
+      </header>
+
+      <section class="toolbar">
+        <div class="filters">
+          <div class="field">筛选项：全部状态</div>
+          <div class="field">搜索：名称 / Code</div>
+          <div class="field">更新时间：最近 30 天</div>
+        </div>
+        <button class="primary">新增</button>
+      </section>
+
+      <div class="grid">
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <div class="section-title">核心列表区域</div>
+              <div class="hint">展示运营最常判断和修改的数据。</div>
+            </div>
+            <span class="tag good">已启用</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>类型</th>
+                <th>状态</th>
+                <th>更新时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>示例数据 A</td>
+                <td>配置项</td>
+                <td><span class="tag good">正常</span></td>
+                <td>2026-06-17</td>
+                <td>编辑</td>
+              </tr>
+              <tr>
+                <td>示例数据 B</td>
+                <td>待确认项</td>
+                <td><span class="tag warn">待确认</span></td>
+                <td>2026-06-17</td>
+                <td>查看</td>
+              </tr>
+              <tr>
+                <td>示例数据 C</td>
+                <td>异常项</td>
+                <td><span class="tag danger">需处理</span></td>
+                <td>2026-06-17</td>
+                <td>修复</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <aside class="panel">
+          <div class="panel-header">
+            <div class="panel-title">局部设计 / 状态预览</div>
+          </div>
+          <div class="panel-body">
+            <div class="preview-block">
+              <div class="preview-label">确认前预览</div>
+              <div class="row">
+                <strong>将新增 3 条配置</strong>
+                <span class="tag warn">待执行</span>
+              </div>
+              <div class="row">
+                <span>影响范围</span>
+                <span>仅当前页面</span>
+              </div>
+            </div>
+
+            <div class="preview-block">
+              <div class="preview-label">成功反馈</div>
+              <div class="row">
+                <strong>保存成功</strong>
+                <span class="tag good">已同步</span>
+              </div>
+              <div class="hint">提示用户下一步可预览或继续编辑。</div>
+            </div>
+
+            <div class="empty">
+              空状态示例：当没有数据时，说明为什么为空，并给出一个明确动作。
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

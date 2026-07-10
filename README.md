@@ -5,7 +5,7 @@ This repository is a shareable mirror of the non-code workflow materials from th
 Included:
 
 - `AGENTS.md`: top-level collaboration rules.
-- `docs/`: project guide, workflow, design, engineering rules, architecture, roadmap, templates, and requirement folders.
+- `docs/`: project guide, workflow, design, engineering rules, architecture, roadmap, templates, and `docs/requirements/README.md`.
 
 Excluded:
 

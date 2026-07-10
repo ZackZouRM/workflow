@@ -7,11 +7,14 @@ This file collects durable engineering rules for OMS-related work. Requirement-s
 Use the main repositories by default:
 
 - `glb_admin`
+- `glb_site`
 - `yanfa-oms`
 - `yanfa-feature-api`
 - `yanfa-ai-api`
 
 Do not duplicate these repositories for a new requirement unless the user explicitly asks for an isolated parallel workspace.
+
+In OMS shorthand, "前端" means only `glb_site`, the public main-site frontend. `glb_admin` is the OMS admin console and must not be grouped under "frontend branch" rules. Unless the user explicitly says otherwise, release `glb_admin` directly to the requested admin/backend target branch, normally `master`.
 
 ## Data First
 
@@ -45,6 +48,8 @@ SQL must state its target purpose and environment assumptions. For shared enviro
 
 Separate durable feature data from runtime usage data. Do not copy test logs, request records, debug rows, temporary examples, or one-off operator experiments into production SQL.
 
+Schema and durable data are separate release tracks. A feature can need both `CREATE/ALTER TABLE` and stable data rows such as menu/action permissions, model registry rows, provider adapter rows, system prompt rows, config rows, or seed options. If the user asks for "schema only", explicitly state which durable data is excluded and what behavior will remain blocked until that data is applied.
+
 ## Logging
 
 For RuoYi/Spring Boot services, keep logging compatible with Spring Boot's bootstrap path.
@@ -53,6 +58,16 @@ For RuoYi/Spring Boot services, keep logging compatible with Spring Boot's boots
 - Avoid duplicate Logback config files.
 - Avoid direct `JoranConfigurator` or `LoggerContext` initialization unless the existing project already uses it.
 - After logging changes, verify packaged startup logs and confirm useful application logs are visible.
+
+Keep runtime logs clear and low-volume. Logs should help operations identify the request, state, failure, and duration without turning normal traffic into an IO load problem.
+
+- Use `INFO` for bounded lifecycle events: service startup, config summary without secrets, one operation summary, important state transitions, and failures that need operator attention.
+- Use `DEBUG` for detailed diagnostics: provider payload snippets, retry decisions, polling details, per-item batch progress, file/media optimization commands, and parsed intermediate structures.
+- Avoid log lines inside tight loops, provider polling loops, scheduled scans, file conversion loops, or per-row batch operations unless they are debug-gated, sampled, or summarized.
+- Never log base64, binary/media content, full generated text, full third-party responses, large JSON payloads, access tokens, API keys, cookies, authorization headers, database credentials, or personally sensitive data.
+- When wrapping external tools such as ffmpeg, ffprobe, or provider SDKs, capture detailed output only on failure and truncate it to a readable size.
+- Prefer one concise success/failure line with stable context such as request ID, task ID, model ID, path, status, duration, and a short error reason.
+- Before release, scan the diff for temporary logging such as `System.out`, `printStackTrace`, broad `log.info` payload dumps, debug traces left at `INFO`/`WARN`, and repeated logs in hot paths.
 
 ## Runtime Configuration
 
@@ -63,8 +78,39 @@ Before release, check:
 - Code reads the variable.
 - Deployment exposes the variable.
 - Runtime is using the intended profile, endpoint, and database.
+- Frontend build-time public variables point to the intended service for that environment.
+- Backend cross-service base URLs point to the intended peer environment.
 
 Test and production values must be reviewed separately.
+For each environment, write down the exact profile and service route before handoff. For example, a Features Page Factory release must separately confirm the `glb_site` public features API base URL, the `features-api` active profile, the OMS base URL used by `features-api`, and provider key variable names for test and production.
+
+## Environment Switching And Temporary Verification
+
+Before testing or debugging across local, test, and production, write down the active route in the requirement notes or final handoff:
+
+- Frontend URL and deployed/static bundle version when relevant.
+- API base URL actually used by the browser or client.
+- Backend repository, branch/commit, service/container, and Spring/profile/runtime mode.
+- Database environment and whether the operation is read-only or mutating.
+- Runtime variables, provider keys, feature flags, and public origins that affect the flow.
+
+Do not infer the active environment from a page URL alone. A local frontend can call a test API, a test API can point at a different database, and a deployed service can run a profile different from the YAML file being inspected. When behavior is surprising, prove the live request path with browser network details, service logs, or a read-only runtime check before changing code or data.
+
+For frontend-to-backend flows, record the full request route, not only the page URL. A `glb_site` page can be served from localhost, test, or production while its `NEXT_PUBLIC_FEATURES_API_URL` points somewhere else. A `features-api` container can also read `newtest` or `newprod` profile values differently from a Kubernetes or Docker YAML template. Treat these as separate facts and verify both.
+
+Temporary verification shortcuts must be named and cleaned:
+
+- Local-only login bypasses, forced user IDs, `devUserId` query paths, mock fallbacks, temporary balances, one-off test rows, debug logs, and localhost API overrides are allowed only for local verification unless explicitly approved for a shared environment.
+- Shared test data mutations require confirmation and should be recorded with cleanup or rollback notes.
+- Before pushing or release handoff, search the actual diff for temporary auth, mock fallback, local domains, test accounts, hard-coded IDs, debug output, and environment-specific values.
+- If a provider key or live integration is configured, failures should be visible in shared environments unless the product requirement explicitly calls for a fallback. Silent fallback to mock data can hide broken test or production configuration.
+
+For scheduled jobs, queues, and batch processors, verify more than "the job exists":
+
+- Check the runtime profile enables the job.
+- Check the batch size, ordering, cursor, and retry behavior cannot let old not-ready records block later ready records.
+- Check at least one positive case, one not-ready case, and one failure/retry case when feasible.
+- Record the log line or database evidence proving the scheduled path ran in the intended environment.
 
 ## AI Features
 
@@ -84,13 +130,49 @@ Run checks that match the risk:
 
 Report what was verified, what was not verified, and what risk remains.
 
+For production incidents or post-release symptoms, verify live state before theorizing:
+
+- The deployed commit or static bundle, not only the repository's latest commit.
+- The active profile and runtime variables, not only the YAML file in source.
+- The production database rows and column definitions, not only test database assumptions or old SQL files.
+- The public API response that the browser or downstream service is actually consuming.
+
 ## Release Hygiene
 
 Before pushing or handing off:
 
 - Fetch and incorporate the target remote branch when pushing shared branches.
 - Check each affected repository's status.
+- Compare each affected repository against its target branch. A clean worktree only proves there are no local edits; it does not prove the target branch already contains the requirement.
+- When the release source is a test branch but production target is `master`/`main`, cherry-pick or copy only the intended requirement files. Do not merge the whole test branch when it contains unrelated features.
 - Review the actual diff for secrets, local URLs, test data, debug code, and environment switches.
+- Review staged and unstaged diffs separately. If files were copied from another branch with `git checkout <branch> -- <file>`, they may be staged already.
 - Confirm static frontend bundles deployed to the target environment include the new route/page.
 - Include SQL, permission matrix, runtime variables, rollback notes, and manual steps in `release.md`.
 
+For multi-repository releases, include a release matrix with repository, target branch, source commit, pushed commit, deployment status, database changes, and remaining manual steps. Do not summarize "all repos are done" until each row is verified.
+
+For production releases, include the database handoff by default. Even when the user does not ask for SQL explicitly, prepare either a test-to-production SQL file or a clear "no database change required" note in the requirement release materials.
+
+## Production SQL Handoff
+
+Production SQL must be assembled from durable feature requirements, not copied blindly from test data.
+
+Before preparing production SQL:
+
+- Compare the expected production schema/base data with the test assumptions.
+- List every durable item needed by the feature: schema, menu/action permissions, model/robot/agent registry rows, system prompts, config rows, scheduled-job config, and seed data.
+- Exclude runtime usage data: test users, balances, request records, logs, invite attempts, temporary predictions, debug rows, and one-off fixes.
+- Query production before adding compatibility DDL such as optional `ALTER TABLE`. If production already has the target structure, move the DDL to an optional note instead of executing it as part of the main script.
+- Include verification queries that prove the inserted or updated records are present and internally consistent.
+- Include rollback SQL where practical, or explicitly explain why rollback must be manual.
+
+When IDs differ by environment, do not rely on a test ID as a universal constant. Resolve the target record by stable keys where possible, or document the exact production ID source and verification query.
+
+For any feature that was validated in the test database and is moving to production, the default handoff must include:
+
+- Schema DDL required by the production code path, or a verified statement that the production schema already matches.
+- Durable data changes such as menu/action permissions, model registry rows, benchmark/config rows, system prompts, scheduled job definitions, or stable seed pages.
+- Verification queries that operations can run after applying the script.
+- Rollback SQL where practical.
+- An explicit exclusion note for runtime/test data that must not be copied, such as upload history, generation records, user balances, request logs, temporary smoke pages, and one-off operator experiments.

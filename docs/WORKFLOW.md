@@ -19,6 +19,7 @@ OMS/
     templates/
     requirements/<requirement-slug>/
   glb_admin/
+  glb_site/
   yanfa-oms/
   yanfa-feature-api/
   yanfa-ai-api/
@@ -28,12 +29,13 @@ Do not create a new copy of a code repository for every requirement. Use the mai
 
 ## Requirement Folder
 
-Every meaningful requirement gets its own folder:
+Every meaningful requirement gets its own folder when the work needs to survive across sessions, be handed off, or affect shared systems:
 
 ```text
 docs/requirements/<requirement-slug>/
   spec.md
   design.md
+  design-preview.html
   architecture.md
   tasks.md
   changelog.md
@@ -46,11 +48,13 @@ The slug should be short, lowercase, and stable, such as `navigation-management`
 
 ## Requirement Size
 
-Use the smallest document set that still makes the work safe.
+Use the smallest document set that still makes the work safe. The artifact list is a toolbox, not a ceremony. Write documents because someone needs to read and rely on them, not because a checklist exists.
 
-- S: small bug or narrow copy/config change. Required: `spec.md`, `tasks.md`, `test-notes.md`.
-- M: ordinary feature or admin page. Required: S plus `design.md` and `release.md`.
-- L: cross-repository, database, permission, AI, billing, deployment, or production-risk work. Required: all files, including `architecture.md` and `sql/`.
+- S: small bug or narrow copy/config change. Usually enough: a short note in conversation or `test-notes.md` when verification matters.
+- M: ordinary feature or admin page. Usually needs `spec.md`, an execution plan, `tasks.md`, and `design.md`/`design-preview.html` when there is visible UI.
+- L: cross-repository, database, permission, AI, billing, deployment, or production-risk work. Strongly needs `architecture.md`, `tasks.md`, `release.md`, `test-notes.md`, and `sql/` when database changes are involved.
+
+For code with integration complexity, there must be an execution plan before touching real code. The plan should name the existing classes, APIs, tables, files, and deployment/runtime pieces that will change, and should list the details requiring user sign-off. A one-line copy fix or isolated bug fix does not need this gate.
 
 ## Stages
 
@@ -62,9 +66,11 @@ Capture the goal, background, user-facing behavior, scope, data, APIs, permissio
 
 ### 2. Design Proposal
 
-Output: `design.md`
+Output: `design.md`; for visible UI, also `design-preview.html`
 
 Explain the intended product and technical design in plain language. Include page behavior, workflows, data structures, API contracts, permissions, AI behavior, error states, and user-visible tradeoffs.
+
+For pages, admin tools, public tools, and other visible workflows, provide a static HTML preview. The preview should show the basic color direction, layout, typography scale, core controls, and one or two important local components or states. It does not need complete business logic or full interaction, but it should be readable in a browser and concrete enough for visual confirmation.
 
 This is the main stage where the user should be able to read and confirm the approach before coding starts.
 
@@ -72,7 +78,7 @@ This is the main stage where the user should be able to read and confirm the app
 
 Output: `architecture.md`
 
-Required for L-size requirements. Identify affected repositories, services, database tables, menus, permissions, runtime variables, deployment files, third-party services, and rollback boundaries.
+Strongly recommended for L-size requirements. Identify affected repositories, services, database tables, menus, permissions, runtime variables, deployment files, third-party services, and rollback boundaries.
 
 ### 4. Task Breakdown
 
@@ -101,6 +107,21 @@ Output: `release.md` and `sql/`
 Release notes must include branch/commit expectations, build commands, deployment/runtime variables, SQL, permission matrix, role-binding status, verification evidence, rollback notes, and known risks.
 
 Shared environment changes still require explicit user confirmation.
+
+When a requirement has been validated against the test database and is moving to production, prepare the test-to-production database handoff by default. This is required even if the user does not explicitly ask for SQL in that turn. If no production database change is needed, write that conclusion down with the verification basis instead of leaving the SQL section empty.
+
+For multi-repository releases, `release.md` must include a repository matrix:
+
+- Repository and target branch.
+- Source branch or commit being released.
+- Whether the repository has intended changes compared with the target branch.
+- Whether it has been pushed.
+- Whether the running environment has deployed that commit or static bundle.
+- Remaining manual steps.
+
+Do not mark a repository as "not needed" based only on a clean worktree. Compare the target branch with the source branch or candidate commit.
+
+For OMS branch shorthand, "前端" means `glb_site` only. `glb_admin` is the admin console and should appear as its own row in the release matrix, normally targeting `master` for production unless the user explicitly requests a different branch.
 
 ## Role Views
 
@@ -169,8 +190,12 @@ Use branch `codex` for Codex-maintained workflow docs unless the user asks for a
 Mirror only the materials needed to understand and reuse the working method:
 
 - `AGENTS.md`
-- `docs/`
+- Parent-level `docs/*.md`
+- `docs/templates/`
+- `docs/requirements/README.md`
 - A short `README.md` explaining what is included and excluded.
+
+Do not mirror concrete requirement folders by default. Requirement folders can contain SQL, deployment notes, internal hostnames, temporary decisions, or environment-specific handoff details. Include a concrete requirement folder only when the user explicitly asks for it and after sanitizing it.
 
 Do not mirror active code repositories, archived code repositories, dependency folders, build output, runtime logs, `.git` folders, `.local`, credentials, environment access notes, or real secrets.
 
@@ -180,6 +205,7 @@ Before pushing the workflow mirror:
 
 - Refresh the mirror from the current OMS parent docs.
 - Confirm the target remote and branch.
+- If the local workflow mirror does not exist, clone `ZackZouRM/workflow` and check out `codex`.
 - Run a sensitive-information scan for API keys, passwords, database hosts, local environment files, and private keys.
 - Commit only the shareable documentation set.
 - Push to `origin codex`.

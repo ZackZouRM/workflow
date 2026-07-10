@@ -4,6 +4,12 @@
 
 Explain what will be built in terms a non-developer can confirm.
 
+## HTML Preview
+
+- Preview file: `design-preview.html`
+- Purpose: show the basic visual direction, colors, layout, and representative UI pieces before implementation.
+- Scope note: static preview only; not a full interactive implementation.
+
 ## User Experience
 
 - Entry point:
@@ -30,4 +36,3 @@ AI responsibilities, backend validation, preview/confirm flow, and failure behav
 ## Risks And Tradeoffs
 
 What could go wrong, what is intentionally deferred, and what should be verified carefully?
-

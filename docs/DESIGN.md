@@ -1,10 +1,10 @@
 # OMS Design Guide
 
-This file defines durable design principles for OMS and GlobalGPT operational tools. Requirement-specific designs belong in `docs/requirements/<slug>/design.md`.
+This file defines durable design principles for OMS and GlobalGPT operational tools. Requirement-specific designs belong in `docs/requirements/<slug>/design.md` and, when there is visible UI, `docs/requirements/<slug>/design-preview.html`.
 
 ## Audience
 
-The primary collaborator is not a developer, and many OMS users are operators. Design proposals should be readable in plain language before technical details.
+The primary collaborator is a technical product owner, and many OMS users are operators. Design proposals should be readable in plain language before technical details, while still giving enough API, data, and rollout detail for product decisions.
 
 OMS pages are work tools. They should be clear, dense, predictable, and easy to verify. Avoid marketing-style layouts for internal admin pages.
 
@@ -19,6 +19,24 @@ For M or L requirements, create `design.md` before coding. It should cover:
 - Permission behavior and role impact.
 - AI preview/confirmation behavior when AI is involved.
 - Known tradeoffs and deferred scope.
+
+When the requirement includes a page, visible workflow, or user-facing component, also create `design-preview.html`.
+
+The HTML preview is for visual confirmation. It should:
+
+- Be a standalone static HTML file that can be opened locally.
+- Include basic colors, spacing, typography, and layout.
+- Show representative local UI pieces, such as filters, tabs, table rows, forms, drawers, cards, toolbars, preview panels, or empty/error/success states.
+- Use realistic labels and sample content from the requirement, while keeping examples clearly non-binding unless confirmed.
+- Be readable and scannable for a non-developer.
+- Avoid hiding important behavior in prose only; the key workflow should be visible in the mock.
+
+The HTML preview does not need:
+
+- A real backend connection.
+- Complete routing.
+- Full production interaction.
+- Final pixel-perfect styling.
 
 ## OMS UI Principles
 
@@ -49,4 +67,3 @@ AI features should feel like operator assistance, not uncontrolled automation.
 - Execution should require explicit user confirmation.
 - The backend must validate the final operation plan.
 - If the target or action is ambiguous, AI should ask a short clarification instead of inventing a destructive default.
-

@@ -24,7 +24,7 @@ Use this file for durable collaboration rules that apply to every child project.
 
 ## Communication
 
-The user is not a developer. Explain requirements, implementation ideas, risks, and verification results in plain language first. Add technical details only when they help the user make a decision.
+The user is a product owner with a solid technical base. Explain requirements, implementation ideas, risks, and verification results in plain language first, but do not dumb down technical issues. When the topic is APIs, branches, SQL, runtime variables, or deployment, give decision-grade detail: concrete options, tradeoffs, exact files, commands, and remaining risks.
 
 Before running meaningful code changes, explain what will be added, what will be modified, what will not be touched, and what user-facing or production behavior may be affected.
 
@@ -36,12 +36,13 @@ Avoid rigid or shortcut interpretation of requirements. Do not turn a vague requ
 
 ## Requirement Specs And Tasks
 
-For each meaningful requirement, create or update a requirement folder before implementation:
+For each meaningful requirement that needs to survive across sessions, be handed off, or affect shared systems, create or update a requirement folder before implementation. The folder below is the full set of possible artifacts, not a mandatory checklist for every tiny fix. Produce the artifacts that are useful for the work and for future handoff; for real code work with integration complexity, the non-negotiable artifact is an execution plan before coding.
 
 ```text
 docs/requirements/<requirement-slug>/
   spec.md
   design.md
+  design-preview.html
   architecture.md
   tasks.md
   changelog.md
@@ -59,11 +60,13 @@ The spec should capture:
 - Compatibility, rollout, and production-risk notes
 - Acceptance criteria
 
-For M or L requirements, write a readable `design.md` proposal before coding so the user can confirm the intended page behavior, data structure, API behavior, permissions, AI behavior, and risk tradeoffs.
+For M or L requirements, write a readable `design.md` proposal before coding so the user can confirm the intended page behavior, data structure, API behavior, permissions, AI behavior, and risk tradeoffs. When the requirement includes a page, workflow, or visible user experience, also provide `design-preview.html`: a static HTML design preview with basic colors, layout, and representative local components. It does not need full interaction, but it must be readable enough for the user to judge the intended visual direction.
 
 After the requirement spec and design proposal are clear, split the work into concrete tasks. Keep the task list updated while working. Do not silently skip tasks, reduce scope, or treat unclear behavior as decided. If a task becomes unnecessary, risky, or blocked, explain the reason and update the task list.
 
 When requirements change during discussion, update `spec.md`, `design.md`, or `changelog.md` before continuing implementation. Do not rely on conversation memory alone for important behavior changes.
+
+Requirement docs are execution blueprints, not diaries. Once a question is settled, fold the final decision into the relevant section instead of leaving process residue such as "Q1 confirmed", old rejected wording, or resolved-question lists. Keep still-open blocking questions out of final specs; resolve them first, then write the result.
 
 ## Workspace Self-Improvement
 
@@ -85,7 +88,9 @@ Keep changes scoped to the agreed requirement. Prefer small, reviewable steps th
 
 Respect each child project's own rules, framework conventions, and build/test commands. If a child project has its own `AGENTS.md`, combine those local rules with this workspace-level rule set.
 
-Use the active shared repositories by default: `glb_admin`, `yanfa-oms`, `yanfa-feature-api`, and `yanfa-ai-api`. Do not create duplicated repository copies for ordinary requirements. If the user asks for parallel isolated work, create it under `workspaces/<requirement-slug>/`; old or completed workspaces should be moved under `archive/workspaces/`.
+Use the active shared repositories by default: `glb_admin`, `glb_site`, `yanfa-oms`, `yanfa-feature-api`, and `yanfa-ai-api`. Do not create duplicated repository copies for ordinary requirements. If the user asks for parallel isolated work, create it under `workspaces/<requirement-slug>/`; old or completed workspaces should be moved under `archive/workspaces/`.
+
+In OMS release shorthand, the user's word "前端" means the public main-site frontend `glb_site` only. `glb_admin` is the OMS admin console, not the shorthand frontend. Unless the user explicitly says otherwise, release `glb_admin` like the backend/admin repositories, directly to the requested target branch such as `master`.
 
 When touching production-sensitive code such as billing, subscriptions, user balances, permissions, authentication, database migrations, or deployment configuration, call out the risk before implementation and verify more carefully.
 
@@ -138,24 +143,33 @@ Before pushing to a shared branch, do a release hygiene pass:
 
 - Fetch the target remote branch and rebase or otherwise incorporate remote changes before pushing, unless the user explicitly asks for a different git flow.
 - Check each affected repository's `git status` and push only repositories that actually contain intended changes.
+- Do not equate "working tree clean" with "this repository has no release changes." Before saying a repository does not need to be pushed, compare the intended source branch/worktree against the target remote branch with `git log`, `git diff --name-status`, or an equivalent check.
+- For multi-repository releases, maintain a simple release matrix: repository, intended target branch, source branch/commit, whether it contains intended changes, whether it was pushed, whether it was deployed, and what remains manual.
 - Review the staged diff, not only the whole repository, for local-only URLs, temporary debug code, test data, plaintext secrets, and accidental environment switches.
+- Review both staged and unstaged diffs. Commands such as `git checkout <branch> -- <file>` can stage changes; a plain `git diff` can miss them.
 - Restore local development configuration such as localhost API endpoints before committing, unless the requirement explicitly asks to commit that configuration.
 - For multi-module projects, verify that the build or runtime path used for local testing matches the way the service is actually packaged or deployed.
 - For Docker/runtime configuration, keep the handoff simple and service-specific: name the exact repository, container, YAML or deployment template, environment variable names, and which variables are secrets. Do not mix variables from a previous requirement into the new feature's instructions.
 - Before handing deployment instructions to operations, verify that every required runtime environment variable is supported by application configuration and also has a matching placeholder or env entry in the deployment template used by that service.
 - For every release, explicitly separate test variables from production variables. Check profile names, API domains, database targets, cross-service base URLs, provider base URLs, and secret env names for each environment. Do not treat "the code can read this variable" as proof that the running test or production container actually has the right value.
 - For backend logging changes, verify compatibility with the framework's logging bootstrap. In Spring Boot/RuoYi services, prefer `logback-spring.xml` under `src/main/resources` and let Spring Boot initialize Logback. Do not introduce raw Logback configuration patterns, duplicate logging config files, or direct `JoranConfigurator`/`LoggerContext` initialization without a clear reason and a compatibility check.
+- Keep backend runtime logs lean. In hot paths such as feature-api generation, media upload/optimization, provider polling, scheduled scans, and batch loops, use `INFO` only for bounded lifecycle summaries and failures; put detailed request/response, per-item, per-poll, and diagnostic logs behind `DEBUG`. Never log base64, binary/media content, large JSON payloads, full provider responses, tokens, secrets, or repeated loop output. Before release, scan the diff for temporary or noisy logs and remove, demote, or truncate them.
 - For deployments that depend on static frontend bundles, verify the deployed HTML references the newly built asset hash or otherwise prove the latest route/page exists in the served bundle.
+- Treat "pushed to git" and "running in the environment" as separate facts. After a release symptom, verify the deployed commit/bundle/profile and the live database/config before concluding that code or data is correct.
+- If the feature depends on durable data such as model registry rows, menu/action permission rows, system prompt rows, config rows, or provider adapter rows, list those data changes separately from schema. A schema-only handoff is not sufficient unless the durable data is already verified in the target environment or the remaining behavior impact is explicitly called out.
+- After test validation and before production handoff, always prepare a test-to-production SQL handoff or an explicit no-database-change note. The handoff must separate schema, durable configuration/seed data, verification queries, and rollback notes, and must exclude test runtime records.
 
 ## Local And Shared Service Routing
 
-Before verifying any local OMS frontend behavior, explicitly confirm which backend the frontend is calling. Do not assume `localhost:8000` means local backend.
+Before verifying any local OMS frontend behavior, explicitly confirm which backend the frontend is calling. Do not assume `localhost:8000`, `localhost:3001`, or any other local URL means the page is calling a local backend.
 
 For `glb_admin`, check the effective `API_BASE_URL` before testing:
 
 - Local frontend + local backend verification must run with `API_BASE_URL=http://localhost:8085`.
 - Test environment verification must use the test frontend/domain and the test API endpoint, not a local frontend accidentally pointed at `tapi2` unless that is the explicit goal.
 - If `config/env.ts` defaults `dev.apiBaseUrl` to a remote endpoint, starting `localhost:8000` without overriding `API_BASE_URL` is not a valid local backend test.
+- For `glb_site` or generated public pages, check the effective public API variables before testing. In particular, Features Page Factory generation uses `NEXT_PUBLIC_FEATURES_API_URL`: local end-to-end tests may point this to a local `features-api`, test deployment should point to the test `features-api` base URL, and production deployment should point to the production `features-api` base URL.
+- For backend services, verify the active Spring/profile or runtime mode as well as the YAML being edited. A value present in `application-newtest.yml`, `application-newprod.yml`, or a deployment YAML does not prove the running container is using that profile or receiving that environment variable.
 - Before judging a backend fix from browser behavior, prove the backend received the request by checking the target service logs or an equivalent trace.
 - When switching between local, DEV, and test services, state the active frontend URL, backend API base URL, backend process or deployment target, and database environment before asking the user to validate.
 - For UI or end-to-end workflow changes, use the in-app browser yourself for a real regression pass before asking the user to retry. Click through the main path, inspect the actual user-facing error or success state, and only then summarize what was verified.

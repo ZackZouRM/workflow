@@ -7,6 +7,7 @@ The OMS workspace contains multiple repositories that together support GlobalGPT
 Current child projects:
 
 - `glb_admin`: OMS management frontend, built with Umi Max, React, Ant Design Pro.
+- `glb_site`: GlobalGPT public site frontend, including public tools and feature pages.
 - `yanfa-oms`: OMS backend service, based on RuoYi, exposing `/oms-api/...` APIs and managing OMS database data.
 - `yanfa-feature-api`: Features API backend service for GlobalGPT feature tools.
 - `yanfa-ai-api`: AI platform/service repository used when a requirement explicitly touches shared AI capability boundaries.
@@ -24,7 +25,7 @@ Use the documents in this order:
 5. `docs/ENGINEERING.md`: durable engineering, permission, logging, database, AI, and release rules.
 6. `docs/ARCHITECTURE.md`: active repository and system boundary map.
 7. `docs/ROADMAP.md`: durable roadmap and active requirement areas.
-8. `docs/requirements/<requirement-slug>/`: one requirement's spec, design, tasks, changelog, test notes, release notes, and SQL.
+8. `docs/requirements/<requirement-slug>/`: one requirement's spec, design, HTML design preview when there is visible UI, tasks, changelog, test notes, release notes, and SQL.
 
 Do not put one feature's temporary details into this project guide. Put those details into that feature's requirement spec or task file.
 
@@ -35,7 +36,7 @@ This workspace uses a spec-driven development process. Requirements should be wr
 For each meaningful feature:
 
 1. Write or update the requirement spec.
-2. Write a readable design proposal for M/L work.
+2. Write a readable design proposal for M/L work, with a static HTML preview when there is visible UI.
 3. Confirm data model and API contracts.
 4. Split the work into tasks.
 5. Implement in small, reviewable steps.
@@ -43,7 +44,7 @@ For each meaningful feature:
 7. Prepare release notes when shared environments, deployments, SQL, permissions, or runtime config are involved.
 8. Record changes in the requirement changelog instead of rewriting history.
 
-Because the primary user is not a developer, explain important decisions in plain business language first. Technical terms are useful only when they help make a decision.
+Because the primary user is a technical product owner, explain important decisions in plain business language first, then provide enough technical detail to support a real decision. Avoid basic tutorial explanations, but be concrete about APIs, branches, SQL, runtime variables, and deployment risk.
 
 Examples, pasted field names, demo URLs, and temporary sample data are not permanent rules by default. Treat them as context or few-shot examples unless the requirement explicitly confirms them as business rules.
 
@@ -57,6 +58,10 @@ Current roadmap lives in `docs/ROADMAP.md`. Requirement-specific version plans l
 
 `glb_admin` is responsible for operator-facing UI. It should call OMS backend APIs and should not hold secret keys or directly call AI provider APIs. UI work should favor clear operator workflows over decorative pages.
 
+`glb_site` is responsible for GlobalGPT public pages and user-facing tools. Public route, authentication, browser cookie, SEO/SSR, static bundle, and deployed asset-hash checks belong to this repository when a requirement affects the live site.
+
+In OMS release conversations, the shorthand "前端" refers only to `glb_site`. Do not apply "frontend branch" habits to `glb_admin`. Treat `glb_admin` as the OMS admin console and release it directly to the requested admin/backend target branch, normally `master`, unless the user explicitly asks for a separate admin branch.
+
 `yanfa-oms` is responsible for OMS data storage, permissions, public read APIs, management APIs, AI parse APIs, and transactional execution of AI operation plans.
 
 `yanfa-feature-api` remains responsible for feature tool APIs. It is not the primary home for OMS navigation configuration unless a later spec explicitly changes that boundary.
@@ -64,6 +69,8 @@ Current roadmap lives in `docs/ROADMAP.md`. Requirement-specific version plans l
 When a requirement spans repositories, the spec should state which repositories are affected and which are not. Avoid assuming a change belongs in only one repository when the business flow crosses frontend, OMS backend, feature APIs, and AI platform services.
 
 Active requirements use the shared repository set by default. Do not create a copied repository per requirement. Parallel workspace copies are allowed only when the user explicitly asks for isolated parallel work, and they should live under `workspaces/<requirement-slug>/` or be archived under `archive/workspaces/`.
+
+For cross-repository requirements, release ownership is per repository. A repository is not "done" merely because the working tree is clean or another repository was pushed. Before production handoff, compare each affected repository with its production target branch and record the exact commit that must be deployed.
 
 ## Backend Build And Runtime Notes
 
@@ -79,7 +86,7 @@ When reading deployment or test-server logs, first classify the result in plain 
 
 Do not treat every `ERROR` line as the root cause by itself. Look for the final startup state, the first real exception stack trace, and the user-facing symptom before deciding whether a code rollback or a targeted fix is needed.
 
-For RuoYi/Spring Boot logging, keep logging configuration compatible with Spring Boot's startup path. Prefer `logback-spring.xml` in the module resources and avoid duplicate `logback.xml` files or direct Logback bootstrap code unless the project already uses that pattern. After changing logging, verify that the packaged service starts without Logback parser errors and that useful application debug logs are visible to operations.
+For RuoYi/Spring Boot logging, keep logging configuration compatible with Spring Boot's startup path. Prefer `logback-spring.xml` in the module resources and avoid duplicate `logback.xml` files or direct Logback bootstrap code unless the project already uses that pattern. Keep runtime logs low-volume in hot paths, with detailed diagnostics gated behind `DEBUG`, and never dump large payloads or secrets. After changing logging, verify that the packaged service starts without Logback parser errors and that useful application logs are visible to operations.
 
 ## API Runtime And Docker Rules
 
@@ -118,6 +125,13 @@ If the code lives in one repository but the deployment YAML lives in another his
 
 For Docker builds, verify the build context and packaged artifact path match the actual Dockerfile. If a Dockerfile copies `module/target/*.jar`, the release note must include the Maven package command and the repository root that should be used as Docker build context.
 
+Pushing code is not deployment. When a user reports that a production or test page still shows old behavior, first verify:
+
+- The frontend bundle or backend service is actually deployed from the expected commit.
+- The running service uses the expected profile and API/database target.
+- The durable data rows required by the feature exist in the target database.
+- The browser or downstream service is reading the new public API response, not cached or stale data.
+
 ## Environment Policy
 
 The system must support DEV, test, and production databases. Code should not hard-code database names, hosts, credentials, or provider secrets. Environment-specific values should be supplied through Spring profiles, configuration files, or environment variables.
@@ -130,17 +144,26 @@ Local workspace-only connection details may be kept in `.local/ENVIRONMENT_ACCES
 
 ### Frontend API Routing Checks
 
-`glb_admin` can serve the same local URL while calling different backend environments through `API_BASE_URL`. Therefore `http://localhost:8000` is only the frontend address; it does not prove that requests are hitting the local OMS backend.
+Frontend URLs and backend targets are separate facts. `glb_admin` can serve the same local URL while calling different backend environments through `API_BASE_URL`; `glb_site` can serve a local or deployed page while calling a different `features-api` through `NEXT_PUBLIC_FEATURES_API_URL`. Therefore a browser URL such as `http://localhost:8000`, `http://localhost:3001`, `https://tw.broly.ai`, or `https://www.glbgpt.com` does not by itself prove which backend received the request.
 
 Before any browser-based local verification:
 
-1. Confirm the frontend startup command and effective `API_BASE_URL`.
+1. Confirm the frontend startup command and effective API base variables, such as `API_BASE_URL`, `NEXT_PUBLIC_API_URL`, and `NEXT_PUBLIC_FEATURES_API_URL`.
 2. For local backend verification, start `glb_admin` with `API_BASE_URL=http://localhost:8085`.
-3. Confirm the target backend process is running and that a simple protected or public endpoint responds from that backend.
-4. During AI/API debugging, verify the request appears in the local backend logs before interpreting the browser response.
-5. If testing the shared test environment, use the test frontend and test API endpoint intentionally. Do not mix local frontend, remote API, and local backend results in the same conclusion.
+3. For local generated-page verification, start `glb_site` with the intended `NEXT_PUBLIC_FEATURES_API_URL`; use a local `features-api` only when the goal is local backend verification, and use the test `features-api` only when the goal is shared test verification.
+4. Confirm the target backend process or deployment is running and that a simple protected or public endpoint responds from that backend.
+5. During AI/API debugging, verify the request appears in the intended backend logs or produces a traceable database/API record before interpreting the browser response.
+6. If testing the shared test environment, use the test frontend and test API endpoint intentionally. Do not mix local frontend, remote API, and local backend results in the same conclusion.
 
 When reporting verification, state the frontend URL, API base URL, backend service or PID/deployment, and database environment. If any of these are unknown, do not claim local verification is complete.
+
+For release handoff, test and production routes must be listed separately. Features Page Factory is the reference example:
+
+- Test generated pages should call the test `features-api` base URL through `NEXT_PUBLIC_FEATURES_API_URL`.
+- Production generated pages should call the production `features-api` base URL through `NEXT_PUBLIC_FEATURES_API_URL`.
+- Test `features-api` should run the test profile and point `OMS_FEATURES_BASE_URL` at the test OMS API.
+- Production `features-api` should run the production profile and point `OMS_FEATURES_BASE_URL` at the production OMS API.
+- Provider secrets must be present in the running service environment, not only in source code or an unrelated YAML file.
 
 ### Browser Regression Checks
 
@@ -172,6 +195,8 @@ Admin permission delivery has three separate layers:
 When a feature adds protected operations such as add, edit, delete, AI execution, export, approval, or grant, the release SQL must include the action permission nodes or explain why the page is read-only. Verification should query both the permission nodes and the intended role bindings, then test with a non-super-admin account when feasible.
 
 For production SQL copied from test behavior, separate durable feature data from runtime usage data. Schema, menus, permissions, model registry rows, confirmed seed configuration, and system prompts may belong in release SQL. Test visitor quota rows, request records, debug rows, temporary examples, and one-off operator experiments usually must not be copied to production.
+
+Durable model/config registry rows are release data, not runtime noise. If code validates against a registry table, a missing or disabled registry row can make a freshly deployed feature look broken. Production SQL handoff must either include those rows or explicitly state that the feature will remain unavailable until operations applies them.
 
 ## AI Feature Policy
 
