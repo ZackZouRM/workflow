@@ -140,15 +140,20 @@ When the user asks to validate behavior first, run it locally and wait for confi
 Before pushing to a shared branch, do a release hygiene pass:
 
 - Fetch the target remote branch and rebase or otherwise incorporate remote changes before pushing, unless the user explicitly asks for a different git flow.
-- Check each affected repository's `git status` and push only repositories that actually contain intended changes.
-- Review the staged diff, not only the whole repository, for local-only URLs, temporary debug code, test data, plaintext secrets, and accidental environment switches.
+- Check each affected repository's `git status` and push only repositories that actually contain intended changes. A clean worktree only proves there are no local edits — it does not prove the target branch already contains the requirement. Before saying a repository does not need to be pushed, compare the intended source branch/commit against the target remote branch with `git log`, `git diff --name-status`, or an equivalent check.
+- Review both staged and unstaged diffs, not only the whole repository, for local-only URLs, temporary debug code, test data, plaintext secrets, and accidental environment switches. Commands such as `git checkout <branch> -- <file>` stage changes directly; a plain `git diff` can miss them.
+- When the release source is a broader branch (e.g. a shared `test` branch) but the target is narrower (e.g. a feature branch, or production), cherry-pick or otherwise carry over only the intended requirement's commits/files. Do not merge or push the whole source branch when it contains unrelated work.
+- For multi-repository releases, track a simple release matrix: repository, target branch, source branch/commit, whether it has intended changes vs. target, whether it was pushed, whether it was deployed, and what remains manual. Do not summarize "all repos are done" until each row is actually verified — see `docs/templates/release-note.md`.
 - Restore local development configuration such as localhost API endpoints before committing, unless the requirement explicitly asks to commit that configuration.
 - For multi-module projects, verify that the build or runtime path used for local testing matches the way the service is actually packaged or deployed.
 - For Docker/runtime configuration, keep the handoff simple and service-specific: name the exact repository, container, YAML or deployment template, environment variable names, and which variables are secrets. Do not mix variables from a previous requirement into the new feature's instructions.
 - Before handing deployment instructions to operations, verify that every required runtime environment variable is supported by application configuration and also has a matching placeholder or env entry in the deployment template used by that service.
 - For every release, explicitly separate test variables from production variables. Check profile names, API domains, database targets, cross-service base URLs, provider base URLs, and secret env names for each environment. Do not treat "the code can read this variable" as proof that the running test or production container actually has the right value.
-- For backend logging changes, verify compatibility with the framework's logging bootstrap. In Spring Boot/RuoYi services, prefer `logback-spring.xml` under `src/main/resources` and let Spring Boot initialize Logback. Do not introduce raw Logback configuration patterns, duplicate logging config files, or direct `JoranConfigurator`/`LoggerContext` initialization without a clear reason and a compatibility check.
+- For backend logging changes, verify compatibility with the framework's logging bootstrap. In Spring Boot/RuoYi services, prefer `logback-spring.xml` under `src/main/resources` and let Spring Boot initialize Logback. Do not introduce raw Logback configuration patterns, duplicate logging config files, or direct `JoranConfigurator`/`LoggerContext` initialization without a clear reason and a compatibility check. Keep runtime logs lean — bounded lifecycle/failure summaries at `INFO`, per-item/per-poll/diagnostic detail behind `DEBUG`, never base64/binary/full third-party payloads/tokens/secrets, and scan the diff for `System.out`/`printStackTrace`/leftover debug dumps before release (full detail in `docs/ENGINEERING.md` § Logging).
 - For deployments that depend on static frontend bundles, verify the deployed HTML references the newly built asset hash or otherwise prove the latest route/page exists in the served bundle.
+- Treat "pushed to git" and "running in the environment" as separate facts. After a release or a reported symptom, verify the actually-deployed commit/bundle/profile and the live database/config before concluding that code or data is correct — do not infer deployment state from the repository's latest commit alone.
+- If the feature depends on durable data such as registry rows (agent/model/robot tables), menu/action permission rows, system prompt rows, config rows, or provider adapter rows, list those data changes separately from schema in the handoff. A schema-only handoff is not sufficient unless the durable data is already verified present in the target environment.
+- After test validation and before production handoff, prepare a test-to-production SQL/data handoff by default — required even if the user did not explicitly ask for it this turn. If no production change is needed, write that conclusion down with the verification basis instead of leaving the section blank.
 
 ## Local And Shared Service Routing
 
@@ -170,6 +175,21 @@ For `glb_admin`, check the effective `API_BASE_URL` before testing:
 - Before switching a running service onto a different copy (cutover), do a full-tree comparison against the copy currently serving traffic — config files (`.env*`), every modified tracked file, and untracked modules — not a spot-check of a few files. Verify faithfulness first, then stop the old process and start the new one. Never assume a working copy equals "clean baseline + my feature".
 - A working copy that holds other contributors' uncommitted work is not a disposable duplicate. Before deleting or repointing it, identify which files are unrelated to the current requirement and leave those alone; migrate only what belongs to the requirement.
 - When stopping/starting a service by process search, do not match on a string that your own command line also contains (it will self-match the running shell). Resolve the real process via the listening port (`ss -ltnp`) or an exact-name match.
+
+## Data Reliability Under Degraded Observability
+
+This environment can silently degrade observation channels: terminal output intermittently renders as garbled/masked text, database or service connections can fail without raising a visible error, and background processes can be reaped by session cleanup. These conditions caused a real incident: fabricated database numbers reported with full confidence while the underlying connection had silently failed. The failure mode is structural, not a lapse of attention — a degraded or missing signal and a genuine empty result look identical from the inside, and the default pull toward a coherent-sounding answer fills the gap with a plausible number instead of surfacing the gap. A written rule alone does not remove that pull; only checkpoints tied to a verifiable signal do.
+
+When reporting any number, status, or state that comes from a live system (database rows, credits/balances, service status, counts), follow this protocol:
+
+- Verify connectivity explicitly before trusting a query result. Run a sentinel query first (e.g. `SELECT 1`) and require an explicit success marker before trusting subsequent output.
+- Check the exit code explicitly after every data-fetching command (e.g. append `; echo "EXIT_CODE:$?"`). Do not infer success from the absence of visible error text — a silently failed connection produces no error text.
+- Do not trust raw Bash stdout echo for anything load-bearing. Redirect output to a file and read it back with the Read tool, which uses a separate rendering path from the terminal and is not subject to the same masking.
+- Treat empty, truncated, or unexpected output as a stop signal, not a gap to fill. State plainly "cannot verify this right now" instead of estimating a plausible-sounding number.
+- For anything touching money or credits, cross-check via two independent paths (e.g. API response and a direct DB read) before reporting a definitive number; a mismatch is a finding to report, not something to average away.
+- Any "current state" number must be freshly re-derived in the turn it is reported. Do not carry forward a number from an earlier turn or from memory as if it were freshly verified — if it was not re-checked this turn, say so explicitly ("as of the last check at ...").
+
+This is a workspace-level rule because the underlying environment conditions (output masking, silent connection failures, process reaping) are not specific to one requirement and will recur.
 
 ## Verification
 

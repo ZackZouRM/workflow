@@ -55,6 +55,16 @@ For RuoYi/Spring Boot services, keep logging compatible with Spring Boot's boots
 - Avoid direct `JoranConfigurator` or `LoggerContext` initialization unless the existing project already uses it.
 - After logging changes, verify packaged startup logs and confirm useful application logs are visible.
 
+Keep runtime logs clear and low-volume — logs should help identify the request, state, failure, and duration, not turn normal traffic into an IO load problem or a secret-leak surface.
+
+- Use `INFO` for bounded lifecycle events: startup, config summary without secrets, one operation summary, important state transitions, and failures needing operator attention.
+- Use `DEBUG` for detailed diagnostics: provider payload snippets, retry decisions, polling details, per-item batch progress, and parsed intermediate structures.
+- Avoid log lines inside tight loops, provider polling loops, scheduled scans, or per-row batch operations unless they are debug-gated, sampled, or summarized.
+- Never log base64, binary/media content, full generated text, full third-party responses, large JSON payloads, access tokens, API keys, cookies, authorization headers, database credentials, or personal data.
+- When wrapping an external tool or SDK, capture detailed output only on failure and truncate it to a readable size.
+- Prefer one concise success/failure line with stable context (request ID, task ID, model ID, path, status, duration, short error reason) over multi-line dumps.
+- Before release, scan the diff for temporary logging: `System.out`, `printStackTrace`, broad payload dumps at `INFO`, debug traces left un-demoted, and repeated logs in hot paths.
+
 ## Runtime Configuration
 
 Environment-specific values belong in profiles, environment variables, deployment templates, or secret injection, not hard-coded code.
@@ -108,10 +118,12 @@ Report what was verified, what was not verified, and what risk remains.
 Before pushing or handing off:
 
 - Fetch and incorporate the target remote branch when pushing shared branches.
-- Check each affected repository's status.
-- Review the actual diff for secrets, local URLs, test data, debug code, and environment switches.
+- Check each affected repository's status, and compare it against its target branch — a clean worktree only proves no local edits, not that the target already has the requirement.
+- When the release source is a broader branch than the target, cherry-pick or copy only the intended requirement's commits/files; do not merge the whole source branch when it carries unrelated work.
+- Review the actual diff (staged and unstaged separately) for secrets, local URLs, test data, debug code, and environment switches.
 - Confirm static frontend bundles deployed to the target environment include the new route/page.
-- Include SQL, permission matrix, runtime variables, rollback notes, and manual steps in `release.md`.
+- Include SQL, permission matrix, runtime variables, rollback notes, and manual steps in `release.md`. For multi-repository releases, include the repository release matrix (see `AGENTS.md` § Git And Remote Branch Boundary).
+- For production releases, include the database/durable-data handoff by default, or an explicit "no database change required" note — see `Production SQL Handoff` below.
 
 ## Production SQL Handoff
 
@@ -122,7 +134,9 @@ Before preparing production SQL:
 - Compare the expected production schema/base data with the test assumptions.
 - List every durable item needed by the feature: schema, menu/action permissions, model/robot/agent registry rows, system prompts, config rows, scheduled-job config, and seed data.
 - Exclude runtime usage data: test users, balances, request records, logs, invite attempts, temporary predictions, debug rows, and one-off fixes.
+- Query production before adding compatibility DDL such as an optional `ALTER TABLE`. If production already has the target structure, move that DDL to an optional note instead of executing it as part of the main script.
 - Include verification queries that prove the inserted or updated records are present and internally consistent.
 - Include rollback SQL where practical, or explicitly explain why rollback must be manual.
+- A missing or disabled durable registry row (e.g. an agent/model/robot table row a feature validates against) can make a freshly deployed feature look broken even though the code is correct — the handoff must either include that row or explicitly state the feature stays unavailable until operations applies it.
 
 When IDs differ by environment, do not rely on a test ID as a universal constant. Resolve the target record by stable keys where possible, or document the exact production ID source and verification query.

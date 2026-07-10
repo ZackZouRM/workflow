@@ -6,7 +6,9 @@ What is being released?
 
 ## Repositories / Branches
 
-- 
+| Repository | Target branch | Source branch/commit | Intended changes? | Pushed commit | Deployed? | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+|  |  |  |  |  |  |  |
 
 ## Environment Matrix
 
