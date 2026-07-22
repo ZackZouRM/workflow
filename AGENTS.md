@@ -224,21 +224,6 @@ When reporting any number, status, or state that comes from a live system (datab
 
 This is a workspace-level rule because the underlying environment conditions (output masking, silent connection failures, process reaping) are not specific to one requirement and will recur.
 
-## Data Reliability Under Degraded Observability
-
-This environment can silently degrade observation channels: terminal output intermittently renders as garbled/masked text, database or service connections can fail without raising a visible error, and background processes can be reaped by session cleanup. These conditions caused a real incident: fabricated database numbers reported with full confidence while the underlying connection had silently failed. The failure mode is structural, not a lapse of attention — a degraded or missing signal and a genuine empty result look identical from the inside, and the default pull toward a coherent-sounding answer fills the gap with a plausible number instead of surfacing the gap. A written rule alone does not remove that pull; only checkpoints tied to a verifiable signal do.
-
-When reporting any number, status, or state that comes from a live system (database rows, credits/balances, service status, counts), follow this protocol:
-
-- Verify connectivity explicitly before trusting a query result. Run a sentinel query first (e.g. `SELECT 1`) and require an explicit success marker before trusting subsequent output.
-- Check the exit code explicitly after every data-fetching command (e.g. append `; echo "EXIT_CODE:$?"`). Do not infer success from the absence of visible error text — a silently failed connection produces no error text.
-- Do not trust raw Bash stdout echo for anything load-bearing. Redirect output to a file and read it back with the Read tool, which uses a separate rendering path from the terminal and is not subject to the same masking.
-- Treat empty, truncated, or unexpected output as a stop signal, not a gap to fill. State plainly "cannot verify this right now" instead of estimating a plausible-sounding number.
-- For anything touching money or credits, cross-check via two independent paths (e.g. API response and a direct DB read) before reporting a definitive number; a mismatch is a finding to report, not something to average away.
-- Any "current state" number must be freshly re-derived in the turn it is reported. Do not carry forward a number from an earlier turn or from memory as if it were freshly verified — if it was not re-checked this turn, say so explicitly ("as of the last check at ...").
-
-This is a workspace-level rule because the underlying environment conditions (output masking, silent connection failures, process reaping) are not specific to one requirement and will recur.
-
 ## Verification
 
 Before final delivery, run appropriate tests or local checks when feasible. Report what was verified, what could not be verified, and any remaining production risk or follow-up recommendation.
