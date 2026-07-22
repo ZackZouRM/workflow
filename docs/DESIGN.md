@@ -31,12 +31,16 @@ The HTML preview is for visual confirmation. It should:
 - Be readable and scannable for a non-developer.
 - Avoid hiding important behavior in prose only; the key workflow should be visible in the mock.
 
+For a page that lives inside an existing product, the preview must be **repository-grounded**, not invented. Before drawing it, read the target repository's current route, app shell, shared header/sidebar, layout widths, typography, spacing, color tokens, breakpoints, component states, and reusable assets — then reuse those. Do not build a parallel design system or a generic marketing-page layout next to a product that already has one. Use real project assets and representative current data; label genuine placeholders as placeholders, and never let a placeholder quietly become a business rule. Record in `design.md` which existing pages/components/assets were used as reference, plus any deliberate visual deviation that needs sign-off. Render the preview in a browser at the representative desktop viewport (and any in-scope responsive viewport) and compare it against the real product before asking the user to review.
+
+The bar: the user should be able to judge it as a credible extension of the current product — shell, density, hierarchy, card behavior, media treatment, and the important states all visibly representative. Data wiring and full business logic may stay mocked.
+
 The HTML preview does not need:
 
 - A real backend connection.
 - Complete routing.
 - Full production interaction.
-- Final pixel-perfect styling.
+- Production-level polish for states outside the proposal, as long as the in-scope page and its core states meet the repository-grounded fidelity bar above.
 
 ## OMS UI Principles
 

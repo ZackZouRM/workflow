@@ -80,6 +80,10 @@ A one-line fix / copy tweak with no integration complexity does not need this �
 
 There must be `release.md` (SQL, permission matrix, rollback, runtime variables) + explicit user confirmation. The shared-environment-change boundary is never relaxed.
 
+For multi-repository releases, `release.md` must include a repository matrix (repository, target branch, source branch/commit, intended changes vs. target, pushed?, deployed?, remaining manual steps — see `docs/templates/release-note.md`). Do not mark a repository as "not needed" based only on a clean worktree; compare it against the target branch.
+
+When a requirement has been validated against a test database and is moving to production, prepare the test-to-production data handoff by default — required even without an explicit ask. If no production database change is needed, write that conclusion down with its verification basis instead of leaving the section empty.
+
 ### On-Demand Artifacts (produce only when the reason holds; order not fixed)
 
 | Artifact | Produce it only when… |
@@ -166,8 +170,10 @@ Branches are per-maintainer to avoid multi-agent overwrites: `codex` is maintain
 Mirror only the materials needed to understand and reuse the working method:
 
 - `AGENTS.md`
-- `docs/`
+- `docs/` (parent-level docs, `docs/templates/`, `docs/requirements/README.md`)
 - A short `README.md` explaining what is included and excluded.
+
+Do not mirror concrete requirement folders (`docs/requirements/<slug>/`) by default — they can contain SQL, deployment notes, internal hostnames, or temporary decisions. Include a specific requirement folder only when the user explicitly asks, and after sanitizing it.
 
 Do not mirror active code repositories, archived code repositories, dependency folders, build output, runtime logs, `.git` folders, `.local`, credentials, environment access notes, or real secrets.
 
@@ -176,7 +182,7 @@ Archived local work may contain old SQL notes, deployment notes, internal hostna
 Before pushing the workflow mirror:
 
 - Refresh the mirror from the current OMS parent docs.
-- Confirm the target remote and branch.
+- Confirm the target remote and branch. If the local mirror checkout does not exist yet, clone `ZackZouRM/workflow` and check out `claude-code`.
 - Run a sensitive-information scan for API keys, passwords, database hosts, local environment files, and private keys.
 - Commit only the shareable documentation set.
 - Push to the Claude-maintained branch `claude-code` (never `codex`).

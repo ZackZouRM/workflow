@@ -68,6 +68,8 @@ When a requirement spans repositories, the spec should state which repositories 
 
 Active requirements use the shared repository set by default. Do not create a copied repository per requirement. Parallel workspace copies are allowed only when the user explicitly asks for isolated parallel work, and they should live under `workspaces/<requirement-slug>/` or be archived under `archive/workspaces/`.
 
+For cross-repository requirements, release ownership is per repository. A repository is not "done" merely because its working tree is clean or a different repository was pushed — before production handoff, compare each affected repository against its production target branch and record the exact commit that must be deployed.
+
 ## Backend Build And Runtime Notes
 
 `yanfa-oms` is a multi-module Maven backend. Local compilation of one module is not always enough to prove that the launched service is using the newest code. When running `ruoyi-admin` directly, check whether it loads sibling module classes from the reactor build or an installed jar from the local Maven repository.
@@ -120,6 +122,13 @@ Testing and production values must be reviewed separately. A test profile such a
 If the code lives in one repository but the deployment YAML lives in another historical deployment repository, call that out plainly in the handoff. The handoff should say "put this key in this container" rather than only naming the code repository.
 
 For Docker builds, verify the build context and packaged artifact path match the actual Dockerfile. If a Dockerfile copies `module/target/*.jar`, the release note must include the Maven package command and the repository root that should be used as Docker build context.
+
+Pushing code is not deployment. When a page or API still shows old behavior after a change, verify — in this order — before touching code or data again:
+
+- The frontend bundle or backend service is actually deployed from the expected commit, not just pushed to a branch.
+- The running service uses the expected profile and API/database target, not just the YAML file being edited.
+- The durable data rows required by the feature (registry/config/permission rows) exist in the target database.
+- The browser or downstream service is reading the new response, not a cached or stale one.
 
 ## Environment Policy
 
