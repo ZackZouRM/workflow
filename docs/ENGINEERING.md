@@ -16,11 +16,25 @@ Do not duplicate these repositories for a new requirement unless the user explic
 
 In OMS shorthand, "前端" means only `glb_site`, the public main-site frontend. `glb_admin` is the OMS admin console and must not be grouped under "frontend branch" rules. Unless the user explicitly says otherwise, release `glb_admin` directly to the requested admin/backend target branch, normally `master`.
 
+For sequential development, start each new requirement from the latest shared test integration branch in the primary checkout: `origin/test` for backend/admin repositories and `origin/newtest` for `glb_site`, unless the user explicitly names another development baseline. Production branches (`new_master`, `master`, `glb_v3`) and dated Zack release branches are delivery targets, not the default starting point for the next requirement. After production is confirmed, return the primary checkout to the test baseline and clean completed temporary branches/worktrees after verifying that no needed work remains.
+
+Branch switches must also clear generated artifacts that can outlive source files. Use a clean Maven reactor build before running a backend jar from a different baseline, and clear/rebuild stale frontend output when necessary. Do not accept a successful incremental package as proof that the artifact matches the current branch if old `target`, `dist`, or framework cache content can still be included.
+
 ## Data First
 
 For feature work, define the data shape before implementing business logic. This includes database tables, JSON payloads, public responses, AI operation plans, and frontend state.
 
 If the data structure is unclear, write the uncertainty into the requirement spec and ask before coding.
+
+## Third-Party Provider Contracts
+
+Model third-party integrations at the provider endpoint or adapter boundary first. When one provider documents a unified request contract for multiple models, use that contract consistently across the adapter. Do not infer a model-specific request shape merely because one model was the first successful probe.
+
+- Treat provider documentation and confirmed endpoint-level examples as the default contract. Add a model-specific exception only when model-specific documentation or a controlled direct probe proves it is required.
+- Keep request fields semantic and contract-based, such as aspect ratio, resolution tier, duration, and reference-media list. Observed output dimensions, file sizes, or fallback results are verification evidence, not request parameters.
+- Resolve product-only values such as `auto` before submission when the provider requires a fixed enum or ignores the virtual value. Keep that resolution deterministic and test it separately from provider behavior.
+- Verify at least one ordinary model through the shared contract and every claimed exception. Record the sanitized submitted field names, terminal provider status, and result metadata needed to prove the contract, without logging keys or large responses.
+- Keep credential routing separate from payload routing. Different keys for different models do not by themselves justify different request-body formats.
 
 ## Permissions
 
@@ -50,6 +64,10 @@ Separate durable feature data from runtime usage data. Do not copy test logs, re
 
 Schema and durable data are separate release tracks. A feature can need both `CREATE/ALTER TABLE` and stable data rows such as menu/action permissions, model registry rows, provider adapter rows, system prompt rows, config rows, or seed options. If the user asks for "schema only", explicitly state which durable data is excluded and what behavior will remain blocked until that data is applied.
 
+Before production handoff, verify the exact database and schema that own each required table with a read-only metadata query when there is any ambiguity. A database host, service name, application profile, or historical connection note does not prove which schema contains the live table.
+
+When application code removes or renames an adapter, provider implementation, enum value, permission code, config key, or other value stored in durable rows, query the target environment for existing references before release. The code and durable-data migration must be compatible in both deployment orders or be released atomically with an explicit order and rollback plan.
+
 ## Logging
 
 For RuoYi/Spring Boot services, keep logging compatible with Spring Boot's bootstrap path.
@@ -72,6 +90,18 @@ Keep runtime logs clear and low-volume. Logs should help operations identify the
 ## Runtime Configuration
 
 Environment-specific values belong in profiles, environment variables, deployment templates, or secret injection, not hard-coded code.
+
+### Preserve Existing Target-Branch Keys
+
+Existing plaintext runtime keys in a target branch are part of that environment's current deployment baseline. Do not remove, blank, redact, replace with placeholders, or convert them to environment-variable-only configuration during an unrelated requirement. Whether the storage design should later be improved is a separate decision; silently changing it during branch alignment can make the deployed service lose required credentials.
+
+Apply these release rules:
+
+- A secret scan distinguishes newly introduced credentials from credentials already present in the target branch. It may block accidental additions, but it must not rewrite the existing baseline.
+- When rebasing, cherry-picking, or resolving conflicts onto `test`, `master`, `main`, `newtest`, `new_master`, or another shared target, preserve that target branch's existing key values unless the user explicitly asks to change them.
+- If the requirement does not include runtime configuration, compare key-bearing YAML, profile, properties, and deployment-template files before and after the candidate commit. They should be byte-identical or absent from the diff.
+- If the requirement does change a key or injection method, state the exact repository, file, profile/container, variable, environment, and deployment impact before editing.
+- Raise security or maintainability concerns separately. Do not perform an unsolicited credential migration as release hygiene.
 
 Before release, check:
 
@@ -145,10 +175,18 @@ Before pushing or handing off:
 - Check each affected repository's status.
 - Compare each affected repository against its target branch. A clean worktree only proves there are no local edits; it does not prove the target branch already contains the requirement.
 - When the release source is a test branch but production target is `master`/`main`, cherry-pick or copy only the intended requirement files. Do not merge the whole test branch when it contains unrelated features.
+- A dated frontend branch reused from TEST must still be audited against the production baseline. If `git log` or `git diff` shows `newtest` merges or unrelated commits, rebuild it from the latest production branch and replay only intended commits. Use a hash-pinned `--force-with-lease` only when the remote dated branch must be rewritten.
 - Review the actual diff for secrets, local URLs, test data, debug code, and environment switches.
 - Review staged and unstaged diffs separately. If files were copied from another branch with `git checkout <branch> -- <file>`, they may be staged already.
 - Confirm static frontend bundles deployed to the target environment include the new route/page.
 - Include SQL, permission matrix, runtime variables, rollback notes, and manual steps in `release.md`.
+
+Before starting the next requirement after a production release:
+
+- Fetch the latest test integration branch and compare it with the current checkout before editing.
+- Preserve and deliberately transplant any valid uncommitted work; never reset it away merely to change baselines.
+- Remove obsolete dated release branches and worktrees only after checking for unique commits and dirty files. Keep shared `test`/`newtest` branches.
+- Restart local frontend and backend services from the selected baseline. Verify the served frontend bundle's effective API base URL, not only the shell environment that launched the process.
 
 For multi-repository releases, include a release matrix with repository, target branch, source commit, pushed commit, deployment status, database changes, and remaining manual steps. Do not summarize "all repos are done" until each row is verified.
 

@@ -7,3 +7,4 @@ Current folders:
 - `navigation-management`
 - `features-page-factory`
 - `features-page-factory-model-evaluation`
+- `sports-predict-post-world-cup`

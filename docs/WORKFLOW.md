@@ -123,6 +123,15 @@ Do not mark a repository as "not needed" based only on a clean worktree. Compare
 
 For OMS branch shorthand, "前端" means `glb_site` only. `glb_admin` is the admin console and should appear as its own row in the release matrix, normally targeting `master` for production unless the user explicitly requests a different branch.
 
+### 8. Release Closeout
+
+After production deployment is confirmed, close the requirement instead of leaving the primary repositories on production delivery branches:
+
+- Return backend/admin primary checkouts to the latest shared `test` baseline and `glb_site` to the latest shared `newtest` baseline, unless the next requirement explicitly names another development baseline.
+- Remove completed dated feature/release branches and disposable worktrees after checking that they contain no still-needed unique commits or uncommitted work.
+- Keep long-lived environment integration branches such as `test` and `newtest`; they are the next development starting point, not disposable feature branches.
+- Stop obsolete task-started local services. A later requirement must restart services from its own checked-out baseline and verify the compiled frontend API route.
+
 ## Role Views
 
 The agent should use these views as internal checks, not as separate heavyweight personas:
