@@ -123,7 +123,7 @@ Do not mark a repository as "not needed" based only on a clean worktree. Compare
 
 For OMS branch shorthand, "前端" means `glb_site` only. `glb_admin` is the admin console and should appear as its own row in the release matrix, normally targeting `master` for production unless the user explicitly requests a different branch.
 
-For `glb_site`, keep one pure Zack requirement branch based on the latest `origin/glb_v3`. Local verification, TEST handoff, and production handoff all use this production-based branch. Push only the requirement's own commits and diff; do not merge or rebase `newtest` into it, and do not create a second environment-specific branch unless the user explicitly asks. Environment owners may integrate the pure branch into `newtest` or `glb_v3` separately.
+For `glb_site`, keep exactly one pure Zack requirement branch based on the latest `origin/glb_v3`. Its name identifies the requirement and must not use environment suffixes such as `_test`, `_newtest`, or `_prod`. Local verification, TEST handoff, and production handoff all use this same production-based branch without renaming it or changing its date for another environment. Push only the requirement's own commits and diff; do not merge or rebase `newtest` into it, and do not create a second environment-specific branch unless the user explicitly asks. Environment owners may integrate the pure branch into `newtest` or `glb_v3` separately.
 
 ### 8. Release Closeout
 
