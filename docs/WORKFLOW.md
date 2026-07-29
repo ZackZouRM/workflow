@@ -123,13 +123,16 @@ Do not mark a repository as "not needed" based only on a clean worktree. Compare
 
 For OMS branch shorthand, "前端" means `glb_site` only. `glb_admin` is the admin console and should appear as its own row in the release matrix, normally targeting `master` for production unless the user explicitly requests a different branch.
 
+For `glb_site`, keep one pure Zack requirement branch based on the latest `origin/glb_v3`. Local verification, TEST handoff, and production handoff all use this production-based branch. Push only the requirement's own commits and diff; do not merge or rebase `newtest` into it, and do not create a second environment-specific branch unless the user explicitly asks. Environment owners may integrate the pure branch into `newtest` or `glb_v3` separately.
+
 ### 8. Release Closeout
 
-After production deployment is confirmed, close the requirement instead of leaving the primary repositories on production delivery branches:
+After production deployment is confirmed, close the requirement around the latest production baseline:
 
-- Return backend/admin primary checkouts to the latest shared `test` baseline and `glb_site` to the latest shared `newtest` baseline, unless the next requirement explicitly names another development baseline.
+- Leave or return each primary checkout to the repository's latest deployed production baseline unless the next requirement explicitly names another source. `glb_site` normally starts from `glb_v3`; backend/admin repositories use the production branch confirmed by the latest deployment context.
 - Remove completed dated feature/release branches and disposable worktrees after checking that they contain no still-needed unique commits or uncommitted work.
-- Keep long-lived environment integration branches such as `test` and `newtest`; they are the next development starting point, not disposable feature branches.
+- Keep long-lived environment integration branches such as `test` and `newtest`; they are TEST delivery targets, not disposable branches and not the automatic starting point for the next requirement.
+- On the next TEST delivery for backend/admin repositories, reconcile the production-based candidate into the existing TEST branch. Carry missing production fixes forward, retain unrelated TEST-only work, and resolve only genuine overlaps with the current requirement; do not reset TEST to production or remove code merely because production lacks it. For `glb_site`, push the pure `glb_v3`-based requirement branch without importing `newtest` history.
 - Stop obsolete task-started local services. A later requirement must restart services from its own checked-out baseline and verify the compiled frontend API route.
 
 ## Role Views

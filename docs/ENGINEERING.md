@@ -16,7 +16,11 @@ Do not duplicate these repositories for a new requirement unless the user explic
 
 In OMS shorthand, "前端" means only `glb_site`, the public main-site frontend. `glb_admin` is the OMS admin console and must not be grouped under "frontend branch" rules. Unless the user explicitly says otherwise, release `glb_admin` directly to the requested admin/backend target branch, normally `master`.
 
-For sequential development, start each new requirement from the latest shared test integration branch in the primary checkout: `origin/test` for backend/admin repositories and `origin/newtest` for `glb_site`, unless the user explicitly names another development baseline. Production branches (`new_master`, `master`, `glb_v3`) and dated Zack release branches are delivery targets, not the default starting point for the next requirement. After production is confirmed, return the primary checkout to the test baseline and clean completed temporary branches/worktrees after verifying that no needed work remains.
+For sequential development, start each new requirement from the latest deployed production branch in the primary checkout unless the user explicitly names another baseline. For `glb_site`, the normal production integration baseline is `origin/glb_v3`; for backend/admin repositories, verify the current production deployment branch from the latest release context before editing. Do not infer the baseline from whichever branch the primary checkout happened to retain. After production is confirmed, leave or return the primary checkout to the current production baseline and clean completed temporary branches/worktrees after verifying that no needed work remains.
+
+Backend/admin TEST branches are integration targets. When delivering to `test`, reconcile the production-based candidate with the existing target branch instead of resetting either side or demanding complete equality. Bring forward production changes that TEST is missing so direct-to-production fixes are recovered in the next TEST integration, and retain code that exists only in TEST. Production-absent TEST work is not cleanup scope and should be ignored unless it conflicts with the current requirement. Resolve overlapping changes by behavior and contract, not by taking an entire file from one branch; preserve the current requirement, TEST environment routing/configuration, and all existing target-branch key values.
+
+`glb_site` does not use that reconciliation model. Create one pure Zack requirement branch from the latest `origin/glb_v3`, validate locally on that source baseline, and use the same branch for TEST and production handoff. Its ancestry, commits, and diff must contain only the current requirement. Do not merge or rebase `newtest` into it, do not copy unrelated test work into it, and do not create separate TEST and production branches unless the user explicitly requests that split. Test-environment integration is a deployment concern outside the requirement branch.
 
 Branch switches must also clear generated artifacts that can outlive source files. Use a clean Maven reactor build before running a backend jar from a different baseline, and clear/rebuild stale frontend output when necessary. Do not accept a successful incremental package as proof that the artifact matches the current branch if old `target`, `dist`, or framework cache content can still be included.
 
@@ -175,7 +179,7 @@ Before pushing or handing off:
 - Check each affected repository's status.
 - Compare each affected repository against its target branch. A clean worktree only proves there are no local edits; it does not prove the target branch already contains the requirement.
 - When the release source is a test branch but production target is `master`/`main`, cherry-pick or copy only the intended requirement files. Do not merge the whole test branch when it contains unrelated features.
-- A dated frontend branch reused from TEST must still be audited against the production baseline. If `git log` or `git diff` shows `newtest` merges or unrelated commits, rebuild it from the latest production branch and replay only intended commits. Use a hash-pinned `--force-with-lease` only when the remote dated branch must be rewritten.
+- A `glb_site` requirement branch must be audited against `origin/glb_v3` before every push. If `git log` or `git diff` shows `newtest` ancestry, merges, or unrelated commits, rebuild the same branch from the latest production baseline and replay only intended commits. Reuse that pure branch across TEST and production handoff. Use a hash-pinned `--force-with-lease` only when the remote requirement branch must be rewritten.
 - Review the actual diff for secrets, local URLs, test data, debug code, and environment switches.
 - Review staged and unstaged diffs separately. If files were copied from another branch with `git checkout <branch> -- <file>`, they may be staged already.
 - Confirm static frontend bundles deployed to the target environment include the new route/page.
@@ -183,9 +187,9 @@ Before pushing or handing off:
 
 Before starting the next requirement after a production release:
 
-- Fetch the latest test integration branch and compare it with the current checkout before editing.
+- Fetch the latest production integration branch and compare it with the current checkout before editing.
 - Preserve and deliberately transplant any valid uncommitted work; never reset it away merely to change baselines.
-- Remove obsolete dated release branches and worktrees only after checking for unique commits and dirty files. Keep shared `test`/`newtest` branches.
+- Remove obsolete dated release branches and worktrees only after checking for unique commits and dirty files. Keep shared `test`/`newtest` branches as integration targets, not as the next requirement's automatic baseline.
 - Restart local frontend and backend services from the selected baseline. Verify the served frontend bundle's effective API base URL, not only the shell environment that launched the process.
 
 For multi-repository releases, include a release matrix with repository, target branch, source commit, pushed commit, deployment status, database changes, and remaining manual steps. Do not summarize "all repos are done" until each row is verified.
