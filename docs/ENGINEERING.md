@@ -118,6 +118,18 @@ Before release, check:
 Test and production values must be reviewed separately.
 For each environment, write down the exact profile and service route before handoff. For example, a Features Page Factory release must separately confirm the `glb_site` public features API base URL, the `features-api` active profile, the OMS base URL used by `features-api`, and provider key variable names for test and production.
 
+### Cross-Environment Routing Is A Release Blocker
+
+Treat each environment's effective configuration as one routing contract, not as unrelated lines that can be spot-checked. Unless the architecture explicitly requires and documents a cross-environment dependency, a TEST build must use TEST services and data throughout, and a production build must use production services and data throughout.
+
+Before every TEST or production handoff:
+
+- Build a small routing matrix covering browser/public API variables, server-only SSR variables, sitemap and server data-source URLs, backend peer-service routes, active profiles, databases, caches, and provider endpoints.
+- Resolve and inspect every variable actually consumed by the build or runtime. Check public variables such as `NEXT_PUBLIC_*` and non-public server variables separately; a correct public API URL does not validate a server-only OMS/API URL in the same file.
+- Compare hostnames to the target environment. A TEST configuration containing an unapproved production service hostname, or a production configuration containing an unapproved TEST hostname, blocks the release until corrected.
+- Verify the effective built application, container, or runtime profile, not only the source `.env` or YAML file. SSR routes and sitemap generation must be exercised because they can use different variables from browser requests.
+- Record any intentional cross-environment dependency, its owner, reason, and acceptance evidence in the requirement release notes. An undocumented mismatch must be treated as a configuration defect, not a fallback.
+
 ## Environment Switching And Temporary Verification
 
 Before testing or debugging across local, test, and production, write down the active route in the requirement notes or final handoff:
