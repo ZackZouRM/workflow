@@ -108,6 +108,8 @@ Release notes must include branch/commit expectations, build commands, deploymen
 
 Shared environment changes still require explicit user confirmation.
 
+For a production database execution, confirmation is not the only gate. Before writing, `release.md` or `test-notes.md` must record the exact target schema/table, allowed columns, stable match rule, expected matched/changed counts, intentionally excluded fields, rollback path, and the live API or UI path that will prove the business behavior. Execute only the reviewed SQL artifact; after success, preserve its exact hash and record both database and consumer-path verification.
+
 When a requirement has been validated against the test database and is moving to production, prepare the test-to-production database handoff by default. This is required even if the user does not explicitly ask for SQL in that turn. If no production database change is needed, write that conclusion down with the verification basis instead of leaving the SQL section empty.
 
 For multi-repository releases, `release.md` must include a repository matrix:
@@ -121,9 +123,11 @@ For multi-repository releases, `release.md` must include a repository matrix:
 
 Do not mark a repository as "not needed" based only on a clean worktree. Compare the target branch with the source branch or candidate commit.
 
-For OMS branch shorthand, "前端" means `glb_site` only. `glb_admin` is the admin console and should appear as its own row in the release matrix, normally targeting `master` for production unless the user explicitly requests a different branch.
+For OMS branch shorthand, "前端" means `glb_site` only. `glb_admin` is the admin console and should appear as its own row in the release matrix, normally targeting `new_master` for production unless the user explicitly requests a different branch.
 
-For `glb_site`, keep exactly one pure Zack requirement branch based on the latest `origin/glb_v3`. Its name identifies the requirement and must not use environment suffixes such as `_test`, `_newtest`, or `_prod`. Local verification, TEST handoff, and production handoff all use this same production-based branch without renaming it or changing its date for another environment. Push only the requirement's own commits and diff; do not merge or rebase `newtest` into it, and do not create a second environment-specific branch unless the user explicitly asks. Environment owners may integrate the pure branch into `newtest` or `glb_v3` separately.
+For `glb_site`, define the branch lifecycle by the user's requirement wave. One continuous wave of related changes gets exactly one pure Zack requirement branch based on the latest `origin/glb_v3`; local verification, TEST handoff, follow-up fixes, and production handoff all update that same branch. Production delivery closes the wave. The next unrelated request starts a new wave and gets a new accurately named branch. The branch name must describe the current requirement, must not be inherited from an unrelated branch merely because that branch is checked out locally, and must not use environment suffixes such as `_test`, `_newtest`, or `_prod`. When the user says to update the existing/original branch, resolve that phrase to the branch assigned to the current wave. If none exists, propose the correct requirement name before the first remote push instead of borrowing an old branch. Push only the requirement's own commits and diff; do not merge or rebase `newtest` into it, and do not create side branches or a second environment-specific branch unless the user explicitly asks. Environment owners may integrate the pure branch into `newtest` or `glb_v3` separately.
+
+The public site has two separate TEST lanes and the site/profile/API tuple decides which one is relevant: `test` + `.env.test` serves `https://test2026.glbgpt.com` and uses the `api2-test.glbgpt.com`/`api3-test.glbgpt.com` family; `newtest` + `.env.newtest` serves `https://tw.broly.ai` and uses `https://tw.broly.ai` for public/API requests, `https://toms.broly.ai/oms-api/` for OMS, and `https://tw.broly.ai/features-api` for Features API. `testtapi2.broly.ai` is retired for newtest and may remain only in historical evidence. Never treat a successful merge to one branch as delivery to the other. A request that only says “测试” must be clarified against the intended site before choosing a target.
 
 ### 8. Release Closeout
 
@@ -133,6 +137,7 @@ After production deployment is confirmed, close the requirement around the lates
 - Remove completed dated feature/release branches and disposable worktrees after checking that they contain no still-needed unique commits or uncommitted work.
 - Keep long-lived environment integration branches such as `test` and `newtest`; they are TEST delivery targets, not disposable branches and not the automatic starting point for the next requirement.
 - On the next TEST delivery for backend/admin repositories, reconcile the production-based candidate into the existing TEST branch. Carry missing production fixes forward, retain unrelated TEST-only work, and resolve only genuine overlaps with the current requirement; do not reset TEST to production or remove code merely because production lacks it. For `glb_site`, push the pure `glb_v3`-based requirement branch without importing `newtest` history.
+- For the user's standard OMS direct-TEST flow, `glb_admin`, `yanfa-oms`, and `yanfa-feature-api` use the existing primary checkout and push `test` directly after reconciliation and checks; do not create a dated requirement branch unless explicitly requested. This does not change the branch-handoff rule for `glb_site` and `yanfa-ai-api`.
 - Stop obsolete task-started local services. A later requirement must restart services from its own checked-out baseline and verify the compiled frontend API route.
 
 ## Role Views
@@ -150,6 +155,18 @@ The agent should use these views as internal checks, not as separate heavyweight
 ## Parallel Workspaces
 
 Parallel code work is opt-in. Only create a separate workspace when the user asks for parallel development, isolation from main local debugging, or a safe long-running branch.
+
+Once the user explicitly selects an isolated workspace, that choice overrides the normal “use the primary checkout” rule for the complete requirement lifecycle. Record the workspace slug, absolute repository paths, source baselines, and assigned requirement branches in `architecture.md`, `tasks.md`, or `test-notes.md`. From that point through local acceptance, TEST handoff, follow-up debugging, and production closeout, use only those recorded repositories for source inspection, changes, builds, started services, artifacts, commits, and pushes. The primary checkout belongs to other sequential work and must not be used as a fallback. Change this binding only when the user explicitly ends the isolated lifecycle or directs the requirement to another checkout.
+
+Use the following identity gate before each build, start, debug session, or release audit:
+
+1. Resolve the repository's absolute path and confirm it is under the recorded `workspaces/<requirement-slug>/` root.
+2. Record the current branch and `HEAD`; compare them with the requirement notes and remote handoff branch.
+3. Record the exact jar, `.next`, standalone bundle, container context, or other artifact path. Rebuild when the artifact cannot be tied to the current isolated checkout and `HEAD`.
+4. Inspect every task-owned process command line and working directory. Stop and replace a process that came from the primary checkout; never treat a matching port as sufficient identity.
+5. Before push, run status, ancestry, branch-only commit, file-diff, runtime-configuration, and secret/local-override checks from the isolated repositories themselves.
+
+An identity-gate failure is a stop condition, not a warning. Do not continue local acceptance or TEST delivery with a mixed primary/isolated topology.
 
 Recommended location:
 

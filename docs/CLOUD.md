@@ -60,7 +60,7 @@ Current roadmap lives in `docs/ROADMAP.md`. Requirement-specific version plans l
 
 `glb_site` is responsible for GlobalGPT public pages and user-facing tools. Public route, authentication, browser cookie, SEO/SSR, static bundle, and deployed asset-hash checks belong to this repository when a requirement affects the live site.
 
-In OMS release conversations, the shorthand "前端" refers only to `glb_site`. Do not apply "frontend branch" habits to `glb_admin`. Treat `glb_admin` as the OMS admin console and release it directly to the requested admin/backend target branch, normally `master`, unless the user explicitly asks for a separate admin branch.
+In OMS release conversations, the shorthand "前端" refers only to `glb_site`. Do not apply "frontend branch" habits to `glb_admin`. Treat `glb_admin` as the OMS admin console and release it directly to the requested admin/backend target branch, normally `new_master` for production, unless the user explicitly asks for a separate admin branch.
 
 `yanfa-oms` is responsible for OMS data storage, permissions, public read APIs, management APIs, AI parse APIs, and transactional execution of AI operation plans.
 
@@ -121,6 +121,8 @@ Do not assume a deployment is correct because the code supports an environment v
 
 Testing and production values must be reviewed separately. A test profile such as `newtest`, a test API domain, a test database, or a test OMS base URL is never acceptable evidence that production is configured. Likewise, a production profile or production base URL must not be used during local or shared test verification unless that is the explicit goal and risk is acknowledged.
 
+The current `glb_site` `newtest` routing contract uses separate service origins: `https://tw.broly.ai` is the TEST public/API gateway, `https://toms.broly.ai/oms-api/` is the TEST OMS public base, and `https://tw.broly.ai/features-api` is the TEST Features API base. `testtapi2.broly.ai` is retired for current `newtest` builds and runtime configuration; older requirement records are historical evidence only. Release checks must verify every effective bundle variable and live route separately, not infer the OMS origin from the main-site API base.
+
 If the code lives in one repository but the deployment YAML lives in another historical deployment repository, call that out plainly in the handoff. The handoff should say "put this key in this container" rather than only naming the code repository.
 
 For Docker builds, verify the build context and packaged artifact path match the actual Dockerfile. If a Dockerfile copies `module/target/*.jar`, the release note must include the Maven package command and the repository root that should be used as Docker build context.
@@ -159,9 +161,9 @@ When reporting verification, state the frontend URL, API base URL, backend servi
 
 For release handoff, test and production routes must be listed separately. Features Page Factory is the reference example:
 
-- Test generated pages should call the test `features-api` base URL through `NEXT_PUBLIC_FEATURES_API_URL`.
+- Test generated pages should call the test `features-api` base URL through `NEXT_PUBLIC_FEATURES_API_URL` (`https://tw.broly.ai/features-api` for `newtest`).
 - Production generated pages should call the production `features-api` base URL through `NEXT_PUBLIC_FEATURES_API_URL`.
-- Test `features-api` should run the test profile and point `OMS_FEATURES_BASE_URL` at the test OMS API.
+- Test `features-api` should run the test profile and point `OMS_FEATURES_BASE_URL` at the test OMS API (`https://toms.broly.ai/oms-api/` for `newtest`).
 - Production `features-api` should run the production profile and point `OMS_FEATURES_BASE_URL` at the production OMS API.
 - Provider secrets must be present in the running service environment, not only in source code or an unrelated YAML file.
 
