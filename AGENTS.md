@@ -64,11 +64,17 @@ The spec should capture:
 - Compatibility, rollout, and production-risk notes
 - Acceptance criteria
 
+Each behavior or data contract must have one authoritative home. A broader requirement and a follow-up requirement may reference each other, but must not both claim authority over duplicated text or be required to stay word-for-word identical. Put the complete contract in the requirement that owns it and keep only a short reference or impact summary elsewhere.
+
+Treat an attached, reviewed, or externally edited requirement document as a proposed change set, not as a replacement for the current workspace version. Compare it with the current authoritative document and merge only the requested decisions. Preserve confirmed behavior outside the stated scope. If the proposal unexpectedly removes later requirements, whole sections, compatibility behavior, or acceptance criteria, report the deletion and resolve intent instead of accepting the draft as a new baseline.
+
+Use absolute words such as `must`, `never`, `forbidden`, and `exactly one` only for a confirmed business invariant, safety/security boundary, data-integrity rule, or proven technical constraint. State the layer and lifecycle where the rule applies, such as new writes, persisted shape, public response, historical reads, migration, or post-migration cleanup. A preferred implementation or current rollout choice should remain a default or scoped decision rather than becoming an unqualified permanent prohibition.
+
 For M or L requirements, write a readable `design.md` proposal before coding so the user can confirm the intended page behavior, data structure, API behavior, permissions, AI behavior, and risk tradeoffs. When the requirement includes a page, workflow, or visible user experience, also provide `design-preview.html`: a static HTML design preview with basic colors, layout, and representative local components. It does not need full interaction, but it must be readable enough for the user to judge the intended visual direction.
 
 After the requirement spec and design proposal are clear, split the work into concrete tasks. Keep the task list updated while working. Do not silently skip tasks, reduce scope, or treat unclear behavior as decided. If a task becomes unnecessary, risky, or blocked, explain the reason and update the task list.
 
-When requirements change during discussion, update `spec.md`, `design.md`, or `changelog.md` before continuing implementation. Do not rely on conversation memory alone for important behavior changes.
+When discussion materially changes scope, a shared contract, data ownership, user-visible behavior, or release risk, update the owning `spec.md`, `design.md`, or `changelog.md` before implementing the affected part. A narrow bug fix or implementation clarification may be recorded after the fix, but before handoff when future work needs the decision. Do not rewrite an umbrella spec for every small follow-up, and do not rely on conversation memory alone for important behavior changes.
 
 Requirement docs are execution blueprints, not diaries. Once a question is settled, fold the final decision into the relevant section instead of leaving process residue such as "Q1 confirmed", old rejected wording, or resolved-question lists. Keep still-open blocking questions out of final specs; resolve them first, then write the result.
 

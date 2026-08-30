@@ -40,6 +40,19 @@ Start with the smallest data model that completely supports the behavior confirm
 
 Before creating a parallel entity or history table, check whether an existing business table can represent the same object with a small number of explicit fields. Prefer current-state storage plus the workspace's existing audit facilities when the requirement does not ask users to inspect history or roll back. Keep a separate table only when lifecycle, ownership, cardinality, security, or query boundaries genuinely differ. Record the reason for each retained table in the requirement architecture so unnecessary structures can be challenged before SQL is written.
 
+## Contract Evolution
+
+When a JSON shape, database representation, or API contract evolves, separate four decisions instead of collapsing them into one prohibition:
+
+1. The canonical format accepted for new writes.
+2. The historical formats still accepted or normalized on reads and edits.
+3. The migration and rollout order across producers, consumers, and stored data.
+4. The evidence required before compatibility code or legacy fields can be removed.
+
+A single canonical write shape does not by itself prove that legacy reads can be rejected immediately. Prefer tolerant reads plus canonical writes during a staged migration when that preserves availability without weakening validation. Remove compatibility only after target data and all active consumers are verified, or when the user explicitly accepts the incompatibility.
+
+Apply strict validation at the narrowest layer that owns the invariant. Do not forbid a field across editors, APIs, tests, historical rows, and runtime readers merely because one persisted write path should stop emitting it. Tests may retain legacy fixtures when they are specifically proving migration or backward compatibility.
+
 ## Third-Party Provider Contracts
 
 Model third-party integrations at the provider endpoint or adapter boundary first. When one provider documents a unified request contract for multiple models, use that contract consistently across the adapter. Do not infer a model-specific request shape merely because one model was the first successful probe.

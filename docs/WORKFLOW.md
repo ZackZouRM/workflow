@@ -56,13 +56,27 @@ Use the smallest document set that still makes the work safe. The artifact list 
 
 For code with integration complexity, there must be an execution plan before touching real code. The plan should name the existing classes, APIs, tables, files, and deployment/runtime pieces that will change, and should list the details requiring user sign-off. A one-line copy fix or isolated bug fix does not need this gate.
 
+## Requirement Authority And Revisions
+
+Maintain one source of truth for each contract. Follow-up requirement folders should describe their own delta and link to the owning contract; they should not duplicate a large schema or require two specs to remain textually identical. When ownership moves, update the old location to a reference instead of keeping two authoritative copies.
+
+Incoming specs, review edits, downloaded Markdown files, and another agent's rewritten document are change proposals. Diff them against the current workspace version before editing. Apply the explicit additions, removals, and replacements requested by the user while retaining unrelated decisions that were confirmed or delivered later. A large deletion caused by an older base document is a conflict to report, not implicit permission to roll back scope.
+
+Classify wording by consequence:
+
+- Hard invariant: use `must`/`never` only when violating it would break a confirmed business contract, security boundary, data integrity, compatibility promise, or release safety rule.
+- Scoped rollout rule: name the affected write path, read path, API version, environment, migration phase, or expiry condition.
+- Preferred approach: use `prefer`, `normally`, or `when practical`, and allow evidence-backed exceptions.
+
+For an evolved persisted contract, document new-write behavior, historical-read compatibility, migration behavior, and cleanup criteria separately. Do not turn a new canonical write format into an immediate ban on reading historical data unless migration completion and all consumers have been verified.
+
 ## Stages
 
 ### 1. Requirement Clarification
 
 Output: `spec.md`
 
-Capture the goal, background, user-facing behavior, scope, data, APIs, permissions, environment impact, edge cases, and acceptance criteria. Unknowns should be listed as pending questions instead of being guessed.
+Capture the goal, background, user-facing behavior, scope, data, APIs, permissions, environment impact, edge cases, and acceptance criteria in proportion to the change. Unknowns that affect the design or risk should be listed as pending questions instead of being guessed. Do not expand a small follow-up into a rewrite of the full historical requirement.
 
 ### 2. Design Proposal
 
