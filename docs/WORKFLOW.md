@@ -48,6 +48,41 @@ This is the **full set of possible artifacts, not a mandatory checklist**. Produ
 
 The slug should be short, lowercase, and stable, such as `navigation-management` or `features-page-factory`. If the user gives only a Chinese name, choose a clear English slug and keep the Chinese name in `spec.md`.
 
+## 需求主文件 `spec.md` —— 唯一容器（2026-09-18 定，对应 CLAUDE.md 铁律10）
+
+**为什么要有这一节**：2026-09-17 glb_site 提生产分支漏掉需求，根因是 **git 里没有任何一个对象代表"这个需求的全部改动"**——同一需求先后开了三条分支（两条挂测试线、一条挂生产线），内容散落，提生产时只能凭记忆拼，而记忆被上下文压缩蒸发过。用户的判断是对的：**文档和工程范围必须收在同一个容器里，需求才不会漏。**
+
+### 三条硬性约定
+
+1. **一个需求一个文件夹，文件夹里一份 `spec.md`。** 它在需求讨论过程中**自动产生**（不用用户开口要），我**自动更新**。
+2. **反复改写，不累积。** 过程中产生的讨论记录、被否掉的方案、阶段结论 → 一律进 `changelog.md` 当**日志**（可过期、只读）。`spec.md` 永远只描述**现行答案**。判据同铁律6★：「仓里现在对这件事有几个答案」，数出来 >1 就当轮改掉过期那份。
+3. **开工 / 提测 / 提生产前先重读它**，不许凭记忆——压缩会蒸发记忆，磁盘不会。
+
+### `spec.md` 必含的两块（缺一块就不算 spec）
+
+**① 需求怎么产生的** —— 背景、要解决谁的什么问题、**用户拍板过的决定逐条记名**（含被否掉的方案和否掉的理由）。作用：换一轮上下文之后，"我们为什么这么做"还在。
+
+**② 覆盖范围** —— 两个子项，都是给机器读的：
+
+- **改动清单**：本需求要做的事逐条列，每条后面挂 **commit SHA**（未做的写 `待做`，做不了的写 `不做 + 原因`）。提生产时逐条点名就有据可依，不靠回忆。
+- **路径范围声明**：一行 glob，声明这个需求**允许改哪些路径**。
+
+```yaml
+# spec.md 头部的机读块，验收脚本直接读它
+scope:
+  repo: glb_site
+  branch: 20260917_zack_ai_rss          # 一条，全程只更新它
+  baseline: origin/new_master           # 生产基线
+  paths:
+    - "app/[lang]/ai-rss/**"
+    - "components/ai-rss-entry/**"
+    - "app/i18n/locales/*.json"
+```
+
+**路径范围声明是"不问就扩大范围"这一类事故的唯一机器闸门**：改到声明之外的文件 → `scripts/验收.sh` 当场标红 → 必须先停下来问用户。2026-09-17 "做 AI RSS 需求却改了全站配色"如果当时有这一行，会在提交时就红。
+
+⚠️ **写 `paths` 的坑**：git pathspec 里 `[lang]` 会被当成**字符类**（匹配 l/a/n/g 单字符），`app/[lang]/ai-rss/*` 恒匹配 0 个文件。必须用 `:(literal)` 前缀或在脚本里走 `--literal-pathspecs`。这个坑 2026-09-18 真实造成过一次"diff 为空 ⇒ 已对齐"的误报。
+
 ## Requirement Size
 
 Size is only a rough hint for **how many artifacts will likely get triggered** (see Stages), not a fixed required set. Bigger work trips more triggers.

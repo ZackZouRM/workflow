@@ -101,6 +101,25 @@ AI may infer intent, suggest names, draft plans, and explain changes. Applicatio
 
 For large pasted materials, prefer deterministic extraction and backend expansion over forcing the model to output every row. Large input size is a technical processing concern, not a business intent signal.
 
+### System Prompt Language — Always English
+
+Every system prompt **we** author for an agent must be written in English. This covers system prompts, tool descriptions, tool parameter descriptions, skill files, and any other instruction text the model reads but the end user never sees.
+
+This is **not** about user-facing text. Product copy, error messages, briefing bodies, and anything rendered in the UI follow the normal i18n rules (all locales completed in the same change). The boundary is the reader: model reads it → English; human reads it → i18n.
+
+Why:
+
+- Instruction-following and tool-calling are measurably more reliable in English across the models we use. Non-English instruction text degrades exactly the behaviours that have no fallback — whether the model calls the submit tool at all, whether it respects an output contract.
+- Mixed-language prompts are worse than either pure language: the model starts mirroring the prompt's language in its output, which silently breaks downstream parsers that expect a fixed shape.
+
+**Translating an existing prompt is a behavioural change, not a text change.** A literal translation moves tokens around and can break a contract the original prompt happened to hold together. Real case (2026-09-14, AI RSS `ph-airss-english260914`): after the prompts were translated to English the model started writing the document into the message body instead of calling the submit tool, and started emitting the title ahead of the front-matter so every downstream keyword read came back empty. Both needed follow-up fixes on the same day.
+
+How to apply:
+
+- New prompt → write it in English from the start. Do not draft in Chinese and translate.
+- Translating an existing prompt → re-run the contract checks that prompt is responsible for (does it still call the required tool, is the output shape still parseable), not just a read-through. Treat it as a code change with a verification step, per Verification below.
+- Decision rationale, trade-offs, and incident history go in **code comments**, not in the prompt, and those comments stay in the repo's normal language.
+
 ## Verification
 
 Run checks that match the risk:
@@ -140,3 +159,10 @@ Before preparing production SQL:
 - A missing or disabled durable registry row (e.g. an agent/model/robot table row a feature validates against) can make a freshly deployed feature look broken even though the code is correct — the handoff must either include that row or explicitly state the feature stays unavailable until operations applies it.
 
 When IDs differ by environment, do not rely on a test ID as a universal constant. Resolve the target record by stable keys where possible, or document the exact production ID source and verification query.
+
+## Agent Product Judgment（2026-09-18 从 CLAUDE.md 铁律10/11 移入）
+
+这两条是**产品判断，不是每轮行为规则**——它们没有触发时机也没有宾语，放在每轮常驻的 CLAUDE.md 里只会稀释可执行条款的密度，故移到这里，做设计/技术选型时读。
+
+- **评估集合优先于功能数量**：决定 agent 项目成败的根本因素，是建立评估集合和能反馈真实使用场景的测试案例。功能做得多但没有评估集，等于没有方向盘。
+- **工程化与 AI 原生能力的边界**：哪些需要工程化实现、哪些交给 AI 原生能力，这个度决定产品成败。默认怀疑"再加一层编排/流程/状态机"的冲动——先问这件事模型自己能不能做好。

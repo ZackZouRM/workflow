@@ -25,7 +25,10 @@ When the requirement has a clear primary visual page — a `glb_site` public pag
 The HTML preview is for visual confirmation. It should:
 
 - Be a standalone static HTML file that can be opened locally.
+- **Be written in English — every string inside the mocked product surface.** Button labels, menu items, tab names, empty states, tooltips, badges, sample content: all English, because the product ships in English and the user judges the mock against the live UI. A Chinese label in the mock is a defect even when the conversation is in Chinese. Explanatory scaffolding *around* the mock — the intro note, decision lists, comparison tables, annotations — follows the conversation language.
+- **Never invent data that implies a capability the product does not have.** A fabricated metric ("recognition confidence 96%"), status, count, or field reads as a committed feature and will be built. If the underlying field does not exist in the repository, or exists but is unpopulated, either leave it out or label it explicitly as a placeholder. Check the data model before putting a number on screen.
 - Include basic colors, spacing, typography, and layout.
+- **Preserve existing assets and content unless removal was explicitly requested.** When redesigning a surface that already ships — tutorial carousels, demo videos, illustrations, copy — carry the current items over by default and change only what the user named. Read the component's full data definition first: replacing rich existing content (e.g. three demo `.mp4` cases) with your own simplified version destroys work that was already validated with users.
 - Show representative local UI pieces, such as filters, tabs, table rows, forms, drawers, cards, toolbars, preview panels, or empty/error/success states.
 - Use realistic labels and sample content from the requirement, while keeping examples clearly non-binding unless confirmed.
 - Be readable and scannable for a non-developer.

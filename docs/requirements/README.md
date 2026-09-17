@@ -9,3 +9,4 @@ Current folders:
 - `features-page-factory-model-evaluation`
 - `ai-dispatch-platform`
 - `model-api-platform`
+- `yukie-website-generation`
