@@ -57,3 +57,18 @@
 * 生产发布前，分支必须**回到干净状态**：删掉临时调试文件、还原只为测试环境做的适配，确认相对生产基线的 diff 里**只有本需求的改动**。
 * 推完 `git ls-remote origin <branch>` 复核，**不能只信 push 的成功提示**（历史上 `yanfa-ai-api` 46 条分支被批量删除过）。
 * 洁净检查、冲突解决、交付运维 → [release.md](release.md)
+
+## 8. pre-push 钩子：只报告，不拦截
+
+`bash workflow/scripts/install-pre-push.sh <仓目录>` 装；`rm <仓>/.git/hooks/pre-push` 卸。已装：`workflow/glb_site`。
+
+每次 `git push`，它按**本地分支名**去 `workflow/docs/requirements/*/spec.md` 里找 `scope.branch` 匹配的那份，
+找到就跑一遍 `验收.sh`（对比分支取 `scope.vs`），把中文 ✅/❌ 清单打到屏幕上，**然后永远 `exit 0`**。
+没有匹配的 spec 就打一行提示直接放行。
+
+**为什么不拦**：用户 2026-09-18 原话「这个方式太粗暴，你可以把拦截给去掉」。
+钩子装在仓里、不认人 —— 拦截会同样拦住用户自己无关的 push，收益归我、代价归他。
+⇒ 它的全部价值是**把"该不该跑验收"从记性变成默认动作**。09-17 漏需求那次，我"能"核对，只是没核对。
+
+* ★**要让一个分支被检查，它的 spec 里必须有 `scope.branch` 和 `scope.vs`**，否则钩子只会打印"没有对应 spec，放行"。
+* ★**`$(...)` 里不要写 `case`**：macOS 自带 bash 3.2 会把 case 分支的 `)` 当成命令替换的结束括号，报 `syntax error near unexpected token ';;'`（2026-09-18 实测，钩子第一版就死在这）。
